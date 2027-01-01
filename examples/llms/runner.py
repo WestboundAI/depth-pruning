@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import torch
 from torch import nn
-from torch.utils._pytree import tree_map_only
 from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
 import depth_pruning as dp
@@ -32,55 +31,19 @@ ATTENTION = CustomRoot("attention", ("q_proj", "k_proj", "v_proj"), width_unit=H
 """Each attention block's Q/K/V projections, removed together in whole heads read from the graph."""
 
 
-def move_traced(model: torch.fx.GraphModule, device) -> None:
-    """Move a traced model, with the devices that export wrote into its graph.
-
-    Export keeps the device it ran on as a literal where the model creates tensors, such as the
-    causal mask and the rotary positions, also in the subgraphs it keeps. ``Module.to`` moves
-    the weights only, and the model would then stop with a device mismatch.
-    """
-    before = next(model.parameters()).device
-    model.to(device)
-    after = next(model.parameters()).device
-
-    def moved(value):
-        return after if isinstance(value, torch.device) and value.type == before.type else value
-
-    for module in model.modules():
-        if after == before or not isinstance(module, torch.fx.GraphModule):
-            continue
-        for node in module.graph.nodes:
-            if any(isinstance(value, torch.device) for value in (*node.args, *node.kwargs.values())):
-                node.args = tuple(map(moved, node.args))
-                node.kwargs = {name: moved(value) for name, value in node.kwargs.items()}
-        module.recompile()
-
-
-class ExportBesideWeights(dp.DynamoGraphBuilder):
-    """Export on the device of the weights, then move the graph to the device of the example inputs."""
-
-    def try_build_fx_graph(self) -> None:
-        """Export beside the weights, then move the traced graph to the example input device."""
-        call, weights = self.example_call, next(self.model.parameters()).device
-        self.example_call = tree_map_only(torch.Tensor, lambda tensor: tensor.to(weights), call)
-        try:
-            super().try_build_fx_graph()
-        finally:
-            self.example_call = call
-        if self.fx_graph is not None:
-            move_traced(self.fx_graph, call[0][0].device)
-
-
 def build_pruner(model, calib: list[dict[str, torch.Tensor]], custom_roots=(ATTENTION,), *,
                  depth_scorer=None, width_scorer=None) -> dp.DepthPruner:
-    """Trace two rows of *calib* at their full length, on the device of *model*. The pruner works on that of *calib*."""
-    return dp.DepthPruner(
-        model, example_inputs=torch.cat([batch["input_ids"] for batch in (calib * 2)[:2]]),
+    """Trace two rows of *calib* at their full length where *model* is, then move the traced model to *calib*."""
+    rows = torch.cat([batch["input_ids"] for batch in (calib * 2)[:2]])
+    pruner = dp.DepthPruner(
+        model, example_inputs=rows.to(next(model.parameters()).device),
         output_transform=lambda output: output.logits,
         excluded={"lm_head", "embed_tokens"}, custom_roots=custom_roots,
-        graph_builder_cls=ExportBesideWeights,
+        graph_builder_cls=dp.DynamoGraphBuilder,
         depth_importance=depth_scorer, width_importance=width_scorer,
     )
+    pruner.model.to(rows.device)
+    return pruner
 
 
 def residual_groups(pruner: dp.DepthPruner) -> list[dp.PruningGroup]:
