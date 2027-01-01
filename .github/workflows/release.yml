@@ -1,0 +1,65 @@
+name: Release
+
+# A version tag puts the package on PyPI, once the tests pass and a reviewer of the `pypi` environment agrees.
+# Started by hand on a branch, this tests and builds the package and publishes nothing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Build the wheel and the source archive
+        run: |
+          python docs/tools/pypi.py
+          pipx run build
+          pipx run twine check --strict dist/*
+      - name: Install each outside the repository and run the README's example
+        working-directory: ${{ runner.temp }}
+        run: |
+          python - "$GITHUB_WORKSPACE/README.md" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          readme = Path(sys.argv[1]).read_text(encoding="utf-8")
+          for language, name in (("python", "example.py"), ("text", "expected.txt")):
+              Path(name).write_text(re.search(rf"```{language}\n(.*?)```", readme, re.DOTALL)[1], encoding="utf-8")
+          PY
+          for package in "$GITHUB_WORKSPACE"/dist/*; do
+            python -m venv --clear --upgrade-deps venv
+            venv/bin/python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu "$package"
+            venv/bin/python -I example.py | diff - expected.txt
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: dist/
+
+  pypi:
+    needs: [tests, package]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    environment:
+      name: pypi
+      url: https://pypi.org/project/depth-pruning/
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

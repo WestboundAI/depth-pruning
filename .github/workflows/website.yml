@@ -1,0 +1,59 @@
+name: Website
+
+# A version tag publishes the site. Start this by hand on an earlier tag to go back to it.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: website
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.23.4"
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - run: npm ci
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: Build and check the website for the address in the repository's Pages settings
+        env:
+          ORIGIN: ${{ steps.pages.outputs.origin }}
+          BASE: ${{ steps.pages.outputs.base_path }}
+          DOCS_REF: ${{ github.ref_name }}
+        run: |
+          export DOCS_SITE="${ORIGIN/#http:/https:}"  # the settings say http until HTTPS is enforced
+          npm run build
+          npm run check
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - id: site
+        uses: actions/deploy-pages@v5

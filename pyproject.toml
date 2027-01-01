@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "depth-pruning"
+version = "0.7.0"
+description = "Model-agnostic depth pruning for PyTorch"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY.md"]
+authors = [{ name = "Westbound AI", email = "contact@westboundai.org" }]
+keywords = ["pytorch", "pruning", "depth-pruning", "layer-pruning", "model-compression"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.10.0",
+    "torch-pruning==1.5.2",  # 1.5.3 to 1.6.1 never finish on the attention heads of Qwen3
+    "numpy",
+    "sympy>=1.12",
+]
+
+[project.urls]
+Documentation = "https://westboundai.github.io/depth-pruning/"  # GitHub sends this on to the site's own domain, if it has one
+Repository = "https://github.com/WestboundAI/depth-pruning"
+Issues = "https://github.com/WestboundAI/depth-pruning/issues"
+Releases = "https://github.com/WestboundAI/depth-pruning/releases"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov",
+]
+llm = [
+    "torch==2.10.0",
+    "transformers==5.4.0",
+    "datasets",
+    "accelerate",
+    "safetensors",
+    "tqdm",
+    "requests",
+]
+vision = [
+    "torchvision",
+    "huggingface_hub",
+    "pyarrow",
+]
+yolo = [
+    "ultralytics==8.4.21",
+]
+speech = [
+    "transformers==5.4.0",
+    "accelerate",
+    "safetensors",
+    "sentencepiece",
+    "soundfile",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["depth_pruning*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "examples"]

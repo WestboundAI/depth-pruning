@@ -1,0 +1,26 @@
+.site-title { color: var(--sl-color-white); letter-spacing: -0.04em; }
+h1 { letter-spacing: -0.045em; }
+
+/* Pages with result figures get a wider column. */
+html:has(img[src*='/benchmarks/figures/']) { --sl-content-width: 60rem; }
+
+/* On a phone, a table with two columns puts the second one under the first. */
+@media (max-width: 40rem) {
+  .sl-markdown-content table:not(:has(th:nth-child(3))) {
+    thead { display: none; }
+    tr { display: block; padding-block: 0.5rem; border-bottom: 1px solid var(--sl-color-gray-5); }
+    td { display: block; padding: 0; border: 0; }
+    td:first-child { font-weight: 600; }
+    code { overflow-wrap: anywhere; }
+  }
+  /* Result figures stay large enough to read and scroll sideways, as wide tables do. */
+  .sl-markdown-content :has(> img[src*='/benchmarks/figures/']) { display: block; overflow-x: auto; }
+  .sl-markdown-content img[src*='/benchmarks/figures/'] { max-width: 50rem; }
+}
+
+.signature {
+  margin-top: 2rem;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+}
+.signature a { color: inherit; }

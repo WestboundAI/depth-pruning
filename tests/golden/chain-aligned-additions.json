@@ -1,0 +1,122 @@
+{
+  "platform": "f101ce40cd6c",
+  "parameters": [389, 109],
+  "outputs": [[[4, 3], 7.921582520008087, 0.9826593995094299]],
+  "pruned": ["g.2", "f.2", "addition[g.1]"],
+  "deleted_modules": ["f.1", "f.2", "g.1", "g.2"],
+  "resized_parameters": {
+    "f.0.weight": [[8, 4], [6, 4]],
+    "f.0.bias": [[8], [6]],
+    "g.0.weight": [[8, 4], [6, 4]],
+    "g.0.bias": [[8], [6]],
+    "tail.weight": [[3, 10], [3, 6]]
+  },
+  "pruned_outputs": [[[4, 3], 5.304981008172035, 0.8169641494750977]],
+  "rounds": [
+    [
+      {
+        "label": "g.2",
+        "score": 2.8067290782928467,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "f.2",
+        "score": 4.026144027709961,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "addition[g.1]",
+        "score": 6.029777072370052,
+        "regime": "ADDITION",
+        "edits": [
+          {
+            "seed": ["f.0", "out", "2 indices 4,5"],
+            "actions": "4 actions 489ac6e28ac80307"
+          }
+        ],
+        "removed": "2 indices 4,5",
+        "actions": "4 actions 47855ae8dceea7ff"
+      },
+      {
+        "label": "addition[g.0]",
+        "score": 9.173715740442276,
+        "regime": "ADDITION",
+        "edits": [
+          {
+            "seed": ["f.0", "out", "4 indices 1,3,4,5"],
+            "actions": "4 actions e4da8d5826ddd268"
+          }
+        ],
+        "removed": "4 indices 1,3,4,5",
+        "actions": "4 actions c56caa6222f3e5ff"
+      }
+    ],
+    [
+      {
+        "label": "f.2",
+        "score": 4.540960788726807,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["f.2", "out", "4 indices 7,5,2,3"],
+            "actions": "2 actions 102a9abbc8815f31"
+          }
+        ]
+      },
+      {
+        "label": "addition[g.1]",
+        "score": 6.029777072370052,
+        "regime": "ADDITION",
+        "edits": [
+          {
+            "seed": ["f.0", "out", "2 indices 4,5"],
+            "actions": "4 actions 489ac6e28ac80307"
+          }
+        ],
+        "removed": "2 indices 4,5",
+        "actions": "4 actions 47855ae8dceea7ff"
+      },
+      {
+        "label": "addition[g.0]",
+        "score": 9.173715740442276,
+        "regime": "ADDITION",
+        "edits": [
+          {
+            "seed": ["f.0", "out", "4 indices 1,3,4,5"],
+            "actions": "4 actions e4da8d5826ddd268"
+          }
+        ],
+        "removed": "4 indices 1,3,4,5",
+        "actions": "4 actions c56caa6222f3e5ff"
+      }
+    ],
+    [
+      {
+        "label": "addition[g.1]",
+        "score": 6.029777072370052,
+        "regime": "ADDITION",
+        "edits": [
+          {
+            "seed": ["f.0", "out", "2 indices 4,5"],
+            "actions": "4 actions 489ac6e28ac80307"
+          }
+        ],
+        "removed": "2 indices 4,5",
+        "actions": "4 actions 47855ae8dceea7ff"
+      },
+      {
+        "label": "addition[g.0]",
+        "score": 9.173715740442276,
+        "regime": "ADDITION",
+        "edits": [
+          {
+            "seed": ["f.0", "out", "4 indices 1,3,4,5"],
+            "actions": "4 actions e4da8d5826ddd268"
+          }
+        ],
+        "removed": "4 indices 1,3,4,5",
+        "actions": "4 actions c56caa6222f3e5ff"
+      }
+    ]
+  ]
+}

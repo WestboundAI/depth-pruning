@@ -1,0 +1,2 @@
+# Without this line the source archive holds the test files but not the helpers that they import.
+prune tests

@@ -1,0 +1,102 @@
+{
+  "platform": "f101ce40cd6c",
+  "parameters": [389, 111],
+  "outputs": [[[4, 3], 7.921582520008087, 0.9826593995094299]],
+  "pruned": ["addition[g.0]", "f.2", "addition[g.1]"],
+  "deleted_modules": ["f.0", "f.1", "f.2", "g.0", "g.1"],
+  "resized_parameters": {
+    "g.2.weight": [[10, 6], [10, 4]]
+  },
+  "pruned_outputs": [[[4, 3], 2.755461849272251, 0.43058067560195923]],
+  "rounds": [
+    [
+      {
+        "label": "addition[g.0]",
+        "score": 0.9756640791893005,
+        "regime": "ADDITION",
+        "edits": [
+          {
+            "seed": ["f.0", "out", "4 indices 2,3,4,5"],
+            "actions": "4 actions 932e0f9427473f57"
+          }
+        ],
+        "removed": "4 indices 2,3,4,5",
+        "actions": "4 actions bc361f8d46d0d78f"
+      },
+      {
+        "label": "f.2",
+        "score": 1.4759931564331055,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "g.2",
+        "score": 1.6466110944747925,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "addition[g.1]",
+        "score": 1.73197603225708,
+        "regime": "ADDITION",
+        "edits": [
+          {
+            "seed": ["f.0", "out", "2 indices 0,7"],
+            "actions": "4 actions fbef210a232e80f7"
+          }
+        ],
+        "removed": "2 indices 0,7",
+        "actions": "4 actions f2c551a236e5efb6"
+      }
+    ],
+    [
+      {
+        "label": "f.2",
+        "score": 0.5806131958961487,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "addition[g.1]",
+        "score": 0.6474229395389557,
+        "regime": "ADDITION",
+        "edits": [
+          {
+            "seed": ["f.1", "out", "2 indices 1,2"],
+            "actions": "4 actions 0311c2b8a590ec69"
+          }
+        ],
+        "removed": "2 indices 1,2",
+        "actions": "4 actions e702d51cbddd8a65"
+      },
+      {
+        "label": "g.2",
+        "score": 0.8550719618797302,
+        "regime": "FULL_BRANCH"
+      }
+    ],
+    [
+      {
+        "label": "addition[g.1]",
+        "score": 0.7912621945142746,
+        "regime": "ADDITION",
+        "edits": [
+          {
+            "seed": ["f.1", "out", "2 indices 0,1"],
+            "actions": "3 actions a87d6928838b32fc"
+          }
+        ],
+        "removed": "2 indices 0,1",
+        "actions": "3 actions c041ec7756ead97e"
+      },
+      {
+        "label": "g.2",
+        "score": 1.1240945756435394,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["g.2", "out", "4 indices 0,1,5,6"],
+            "actions": "2 actions 0ec261c916f40bbf"
+          }
+        ]
+      }
+    ]
+  ]
+}

@@ -1,0 +1,1230 @@
+{
+  "platform": "f101ce40cd6c",
+  "parameters": [3011222, 2999030],
+  "outputs": [[[2, 64, 84], 21043.674833655357, 2.994325876235962], [[2, 2, 84], 1924.3816747665405, 9.56659984588623], [[2, 64, 8, 8], 0.05651820331643398, 4.634832657757215e-05], [[2, 128, 4, 4], 0.00034692151091278173, 5.908595994696952e-07], [[2, 256, 2, 2], 4.2189701055741656e-06, 1.0678293804744499e-08]],
+  "pruned": ["model.2.cv1.branches.0.conv", "model.2.cv1.branches.1.conv", "model.15.cv1.branches.0.conv"],
+  "deleted_modules": ["model.15.cv1.branches.0.act", "model.15.cv1.branches.0.bn", "model.15.cv1.branches.0.conv", "model.2.cv1.branches.0.act", "model.2.cv1.branches.0.bn", "model.2.cv1.branches.0.conv", "model.2.cv1.branches.1.act", "model.2.cv1.branches.1.bn", "model.2.cv1.branches.1.conv"],
+  "resized_parameters": {
+    "model.1.conv.weight": [[32, 16, 3, 3], [16, 16, 3, 3]],
+    "model.1.bn.weight": [[32], [16]],
+    "model.1.bn.bias": [[32], [16]],
+    "model.2.cv2.conv.weight": [[32, 48, 1, 1], [32, 32, 1, 1]],
+    "model.15.cv2.conv.weight": [[64, 96, 1, 1], [64, 64, 1, 1]]
+  },
+  "pruned_outputs": [[[2, 64, 84], 21043.674909830093, 2.994325876235962], [[2, 2, 84], 1924.3817610740662, 9.56659984588623], [[2, 64, 8, 8], 0.10010594738057677, 8.18048429209739e-05], [[2, 128, 4, 4], 0.0006839226356635253, 1.2059853133905563e-06], [[2, 256, 2, 2], 9.288649756207914e-06, 2.274180310735119e-08]],
+  "rounds": [
+    [
+      {
+        "label": "model.2.cv1.branches.0.conv",
+        "score": 24.253662109375,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.2.cv1.branches.0.conv", "out", "16 indices 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15"],
+            "actions": "4 actions 8b500f331a195712"
+          }
+        ]
+      },
+      {
+        "label": "model.2.cv1.branches.1.conv",
+        "score": 37.43694448471069,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.2.cv1.branches.1.conv", "in", "16 indices 27,22,26,1,14,12,31,16,11,5,4,7,13,15,6,28"],
+            "actions": "5 actions 136be511e37f8402"
+          }
+        ]
+      },
+      {
+        "label": "model.15.cv1.branches.0.conv",
+        "score": 39.30967330932617,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.15.cv1.branches.0.conv", "out", "32 indices 00929cbab28e9179"],
+            "actions": "4 actions 44d8e63958810210"
+          }
+        ]
+      },
+      {
+        "label": "model.15.m.0.cv2.conv",
+        "score": 47.8988037109375,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.4.cv1.branches.0.conv",
+        "score": 48.7166748046875,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.4.cv1.branches.0.conv", "out", "32 indices 00929cbab28e9179"],
+            "actions": "4 actions 5af856c3d0e29adf"
+          }
+        ]
+      },
+      {
+        "label": "addition[model.2.m.0.cv2.conv]",
+        "score": 49.39088535308838,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.15.m.0.cv1.conv",
+        "score": 52.71509552001953,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.2.cv2.conv",
+        "score": 71.98490047454834,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.2.cv1.branches.0.bn", "out", "4 indices 10,4,3,0"],
+            "actions": "4 actions 7d5ea69544b50ad7"
+          },
+          {
+            "seed": ["model.2.cv1.branches.1.bn", "out", "6 indices 0,15,12,3,8,5"],
+            "actions": "8 actions 8ac29f77c9f8c658"
+          }
+        ]
+      },
+      {
+        "label": "model.4.cv1.branches.1.conv",
+        "score": 89.21835136413574,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.4.cv1.branches.1.conv", "in", "32 indices 738c2a0005d49792"],
+            "actions": "5 actions 83a7daf068376ce1"
+          }
+        ]
+      },
+      {
+        "label": "model.18.cv1.branches.0.conv",
+        "score": 89.66899108886719,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.18.cv1.branches.0.conv", "out", "64 indices f793a06f886d9ed9"],
+            "actions": "4 actions 633d24f859eb0793"
+          }
+        ]
+      },
+      {
+        "label": "model.12.m.0.cv1.conv",
+        "score": 90.42095947265625,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "addition[model.4.m.1.cv2.conv]",
+        "score": 92.26813507080078,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.12.m.0.cv2.conv",
+        "score": 92.37128448486328,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.12.cv1.branches.0.conv",
+        "score": 92.88457489013672,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.12.cv1.branches.0.conv", "out", "64 indices f793a06f886d9ed9"],
+            "actions": "4 actions 57117d9543652d16"
+          }
+        ]
+      },
+      {
+        "label": "model.18.m.0.cv1.conv",
+        "score": 93.03465270996094,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.6.cv1.branches.0.conv",
+        "score": 93.31832885742188,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.6.cv1.branches.0.conv", "out", "64 indices f793a06f886d9ed9"],
+            "actions": "4 actions 73d9f3c76e26d8cb"
+          }
+        ]
+      },
+      {
+        "label": "model.18.m.0.cv2.conv",
+        "score": 93.79063415527344,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "addition[model.4.m.0.cv2.conv]",
+        "score": 95.84875679016113,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.15.cv2.conv",
+        "score": 136.62825870513916,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.15.cv1.branches.0.bn", "out", "10 indices 13,2,5,17,9,1,18,7,25,0"],
+            "actions": "4 actions befbf44e422c2bdc"
+          },
+          {
+            "seed": ["model.15.cv1.branches.1.bn", "out", "11 indices 11,29,21,0,30,10,1,3,24,8,14"],
+            "actions": "5 actions 2aa0ad250bf2675c"
+          },
+          {
+            "seed": ["model.15.m.0.cv2.bn", "out", "11 indices 15,2,4,17,7,5,28,20,21,3,18"],
+            "actions": "4 actions cc3cf91172483d76"
+          }
+        ]
+      },
+      {
+        "label": "model.6.cv1.branches.1.conv",
+        "score": 163.69377040863037,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.6.cv1.branches.1.conv", "in", "64 indices 2d290084aa2c610f"],
+            "actions": "5 actions 4bc85fbcdd16590c"
+          }
+        ]
+      },
+      {
+        "label": "addition[model.6.m.1.cv2.conv]",
+        "score": 173.13864707946777,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.6.m.0.cv2.conv]",
+        "score": 180.44879531860352,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.21.cv1.branches.0.conv",
+        "score": 182.9615936279297,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.21.cv1.branches.0.conv", "out", "128 indices 09e4af94ef5a1bae"],
+            "actions": "4 actions 5f7593047dd64b98"
+          }
+        ]
+      },
+      {
+        "label": "model.21.m.0.cv2.conv",
+        "score": 183.48947143554688,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.8.cv1.branches.0.conv",
+        "score": 184.85272216796875,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.8.cv1.branches.0.conv", "out", "128 indices 09e4af94ef5a1bae"],
+            "actions": "4 actions 4c1cff042659b9ae"
+          }
+        ]
+      },
+      {
+        "label": "model.21.m.0.cv1.conv",
+        "score": 186.97523498535156,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.4.cv2.conv",
+        "score": 195.4375457763672,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.4.cv1.branches.0.bn", "out", "16 indices 7,2,6,21,12,28,15,26,25,13,0,30,17,14,10,9"],
+            "actions": "4 actions d7747693f2e79c1d"
+          },
+          {
+            "seed": ["model.4.cv1.branches.1.bn", "out", "16 indices 24,11,28,17,25,18,27,15,19,20,2,31,16,6,30,23"],
+            "actions": "12 actions cb76afbbcb93b1e1"
+          }
+        ]
+      },
+      {
+        "label": "model.12.cv2.conv",
+        "score": 252.72334671020508,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.12.cv1.branches.0.bn", "out", "22 indices 89c495abb71dc6df"],
+            "actions": "4 actions d805ba248f27fb05"
+          },
+          {
+            "seed": ["model.12.cv1.branches.1.bn", "out", "21 indices 89666289e2f19c2c"],
+            "actions": "5 actions 174cc96f6fabc1ec"
+          },
+          {
+            "seed": ["model.12.m.0.cv2.bn", "out", "21 indices 10b2bfa504efd017"],
+            "actions": "4 actions fb55f6213d13f79e"
+          }
+        ]
+      },
+      {
+        "label": "model.18.cv2.conv",
+        "score": 255.6717643737793,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.18.cv1.branches.0.bn", "out", "22 indices 5bdd943aed60b601"],
+            "actions": "4 actions c9501a2a3dcb2f0d"
+          },
+          {
+            "seed": ["model.18.cv1.branches.1.bn", "out", "21 indices 7cd744f47e3c5acb"],
+            "actions": "5 actions 00775e4696289a18"
+          },
+          {
+            "seed": ["model.18.m.0.cv2.bn", "out", "21 indices afdbe9e486e81542"],
+            "actions": "4 actions ef05f9af2318cf6a"
+          }
+        ]
+      },
+      {
+        "label": "model.18.cv1.branches.1.conv",
+        "score": 270.1448783874512,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.16.bn", "out", "43 indices 6dc12c133d45464a"],
+            "actions": "5 actions 8269a15ec5006c84"
+          },
+          {
+            "seed": ["model.12.cv2.bn", "out", "85 indices bfdbacd9f9d65d68"],
+            "actions": "7 actions c41ebddf9098e9b9"
+          }
+        ]
+      },
+      {
+        "label": "model.9.cv1.conv",
+        "score": 304.14777755737305,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.9.cv1.conv", "in", "128 indices 53f5266a8fbe02e1"],
+            "actions": "4 actions d1c2b386917d6308"
+          }
+        ]
+      },
+      {
+        "label": "model.15.cv1.branches.1.conv",
+        "score": 321.8310546875,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.12.cv2.bn", "out", "107 indices f9faa579a05b331f"],
+            "actions": "7 actions b75c11967b4e6c5d"
+          },
+          {
+            "seed": ["model.4.cv2.bn", "out", "53 indices 995b46da5c4915b6"],
+            "actions": "6 actions 0f15cdd692c2bd59"
+          }
+        ]
+      },
+      {
+        "label": "model.8.cv1.branches.1.conv",
+        "score": 326.9765682220459,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.8.cv1.branches.1.conv", "in", "128 indices e3e66e374fcf300a"],
+            "actions": "5 actions 99e94485ecf20c25"
+          }
+        ]
+      },
+      {
+        "label": "addition[model.8.m.0.cv2.conv]",
+        "score": 363.3340644836426,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.6.cv2.conv",
+        "score": 374.0429382324219,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.6.cv1.branches.0.bn", "out", "32 indices f4a1774622d25169"],
+            "actions": "4 actions 59d12a4bbb1116ac"
+          },
+          {
+            "seed": ["model.6.cv1.branches.1.bn", "out", "32 indices 164c86b1cc1c12ab"],
+            "actions": "12 actions 7c4c4e254fc21cfc"
+          }
+        ]
+      },
+      {
+        "label": "model.9.cv2.conv",
+        "score": 476.8585205078125,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.9.cv1.bn", "out", "64 indices e9cd39ab002ead5d"],
+            "actions": "3 actions 4ee914ac810df5cb"
+          }
+        ]
+      },
+      {
+        "label": "model.21.cv2.conv",
+        "score": 513.403865814209,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.21.cv1.branches.0.bn", "out", "42 indices 7ba57db8af1fc7af"],
+            "actions": "4 actions b886566c3a8ce1c7"
+          },
+          {
+            "seed": ["model.21.cv1.branches.1.bn", "out", "43 indices 648703525cf5c7fe"],
+            "actions": "5 actions 114cafc5cefc43f6"
+          },
+          {
+            "seed": ["model.21.m.0.cv2.bn", "out", "43 indices a96ccf3d4ab3db67"],
+            "actions": "4 actions 7e50849e16816be0"
+          }
+        ]
+      },
+      {
+        "label": "model.8.cv2.conv",
+        "score": 531.0437545776367,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.8.cv1.branches.0.bn", "out", "42 indices ad2d33bf9da895f0"],
+            "actions": "4 actions a9be04829ce2fc33"
+          },
+          {
+            "seed": ["model.8.cv1.branches.1.bn", "out", "43 indices 2bf012b5d8200a32"],
+            "actions": "8 actions 41867477bb7572e8"
+          }
+        ]
+      },
+      {
+        "label": "model.21.cv1.branches.1.conv",
+        "score": 553.1892395019531,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.19.bn", "out", "85 indices a88342de84351a90"],
+            "actions": "5 actions 506be9f3ec6404f6"
+          },
+          {
+            "seed": ["model.9.cv2.bn", "out", "171 indices 2ca7a13cd1dee085"],
+            "actions": "7 actions 1244b9197e46ebf0"
+          }
+        ]
+      },
+      {
+        "label": "model.12.cv1.branches.1.conv",
+        "score": 669.501594543457,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.9.cv2.bn", "out", "213 indices d9c1da5127ed13bf"],
+            "actions": "7 actions 4d8fb199c8afb328"
+          },
+          {
+            "seed": ["model.6.cv2.bn", "out", "107 indices d6be26d72c647bea"],
+            "actions": "6 actions 90bdcf358167b4c1"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "label": "model.2.cv1.branches.1.conv",
+        "score": 34.65834593772888,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.2.cv1.branches.1.conv", "in", "16 indices 22,27,1,14,26,12,31,16,5,11,4,7,13,15,28,30"],
+            "actions": "4 actions 9eb051641d8bc8cc"
+          }
+        ]
+      },
+      {
+        "label": "model.15.cv1.branches.0.conv",
+        "score": 39.30967330932617,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.15.cv1.branches.0.conv", "out", "32 indices 00929cbab28e9179"],
+            "actions": "4 actions 44d8e63958810210"
+          }
+        ]
+      },
+      {
+        "label": "model.2.cv2.conv",
+        "score": 46.020416259765625,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.15.m.0.cv2.conv",
+        "score": 47.8988037109375,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.4.cv1.branches.0.conv",
+        "score": 48.7166748046875,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.4.cv1.branches.0.conv", "out", "32 indices 00929cbab28e9179"],
+            "actions": "4 actions 5af856c3d0e29adf"
+          }
+        ]
+      },
+      {
+        "label": "addition[model.2.m.0.cv2.conv]",
+        "score": 49.39088535308838,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.15.m.0.cv1.conv",
+        "score": 52.71509552001953,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.4.cv1.branches.1.conv",
+        "score": 89.21835136413574,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.4.cv1.branches.1.conv", "in", "32 indices 738c2a0005d49792"],
+            "actions": "5 actions 83a7daf068376ce1"
+          }
+        ]
+      },
+      {
+        "label": "model.18.cv1.branches.0.conv",
+        "score": 89.66899108886719,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.18.cv1.branches.0.conv", "out", "64 indices f793a06f886d9ed9"],
+            "actions": "4 actions 633d24f859eb0793"
+          }
+        ]
+      },
+      {
+        "label": "model.12.m.0.cv1.conv",
+        "score": 90.42095947265625,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "addition[model.4.m.1.cv2.conv]",
+        "score": 92.26813507080078,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.12.m.0.cv2.conv",
+        "score": 92.37128448486328,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.12.cv1.branches.0.conv",
+        "score": 92.88457489013672,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.12.cv1.branches.0.conv", "out", "64 indices f793a06f886d9ed9"],
+            "actions": "4 actions 57117d9543652d16"
+          }
+        ]
+      },
+      {
+        "label": "model.18.m.0.cv1.conv",
+        "score": 93.03465270996094,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.6.cv1.branches.0.conv",
+        "score": 93.31832885742188,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.6.cv1.branches.0.conv", "out", "64 indices f793a06f886d9ed9"],
+            "actions": "4 actions 73d9f3c76e26d8cb"
+          }
+        ]
+      },
+      {
+        "label": "model.18.m.0.cv2.conv",
+        "score": 93.79063415527344,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "addition[model.4.m.0.cv2.conv]",
+        "score": 95.84875679016113,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.15.cv2.conv",
+        "score": 136.62825870513916,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.15.cv1.branches.0.bn", "out", "10 indices 13,2,5,17,9,1,18,7,25,0"],
+            "actions": "4 actions befbf44e422c2bdc"
+          },
+          {
+            "seed": ["model.15.cv1.branches.1.bn", "out", "11 indices 11,29,21,0,30,10,1,3,24,8,14"],
+            "actions": "5 actions 2aa0ad250bf2675c"
+          },
+          {
+            "seed": ["model.15.m.0.cv2.bn", "out", "11 indices 15,2,4,17,7,5,28,20,21,3,18"],
+            "actions": "4 actions cc3cf91172483d76"
+          }
+        ]
+      },
+      {
+        "label": "model.6.cv1.branches.1.conv",
+        "score": 163.69377040863037,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.6.cv1.branches.1.conv", "in", "64 indices 2d290084aa2c610f"],
+            "actions": "5 actions 4bc85fbcdd16590c"
+          }
+        ]
+      },
+      {
+        "label": "addition[model.6.m.1.cv2.conv]",
+        "score": 173.13864707946777,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.6.m.0.cv2.conv]",
+        "score": 180.44879531860352,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.21.cv1.branches.0.conv",
+        "score": 182.9615936279297,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.21.cv1.branches.0.conv", "out", "128 indices 09e4af94ef5a1bae"],
+            "actions": "4 actions 5f7593047dd64b98"
+          }
+        ]
+      },
+      {
+        "label": "model.21.m.0.cv2.conv",
+        "score": 183.48947143554688,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.8.cv1.branches.0.conv",
+        "score": 184.85272216796875,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.8.cv1.branches.0.conv", "out", "128 indices 09e4af94ef5a1bae"],
+            "actions": "4 actions 4c1cff042659b9ae"
+          }
+        ]
+      },
+      {
+        "label": "model.21.m.0.cv1.conv",
+        "score": 186.97523498535156,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.4.cv2.conv",
+        "score": 195.4375457763672,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.4.cv1.branches.0.bn", "out", "16 indices 7,2,6,21,12,28,15,26,25,13,0,30,17,14,10,9"],
+            "actions": "4 actions d7747693f2e79c1d"
+          },
+          {
+            "seed": ["model.4.cv1.branches.1.bn", "out", "16 indices 24,11,28,17,25,18,27,15,19,20,2,31,16,6,30,23"],
+            "actions": "12 actions cb76afbbcb93b1e1"
+          }
+        ]
+      },
+      {
+        "label": "model.12.cv2.conv",
+        "score": 252.72334671020508,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.12.cv1.branches.0.bn", "out", "22 indices 89c495abb71dc6df"],
+            "actions": "4 actions d805ba248f27fb05"
+          },
+          {
+            "seed": ["model.12.cv1.branches.1.bn", "out", "21 indices 89666289e2f19c2c"],
+            "actions": "5 actions 174cc96f6fabc1ec"
+          },
+          {
+            "seed": ["model.12.m.0.cv2.bn", "out", "21 indices 10b2bfa504efd017"],
+            "actions": "4 actions fb55f6213d13f79e"
+          }
+        ]
+      },
+      {
+        "label": "model.18.cv2.conv",
+        "score": 255.6717643737793,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.18.cv1.branches.0.bn", "out", "22 indices 5bdd943aed60b601"],
+            "actions": "4 actions c9501a2a3dcb2f0d"
+          },
+          {
+            "seed": ["model.18.cv1.branches.1.bn", "out", "21 indices 7cd744f47e3c5acb"],
+            "actions": "5 actions 00775e4696289a18"
+          },
+          {
+            "seed": ["model.18.m.0.cv2.bn", "out", "21 indices afdbe9e486e81542"],
+            "actions": "4 actions ef05f9af2318cf6a"
+          }
+        ]
+      },
+      {
+        "label": "model.18.cv1.branches.1.conv",
+        "score": 270.1448783874512,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.16.bn", "out", "43 indices 6dc12c133d45464a"],
+            "actions": "5 actions 8269a15ec5006c84"
+          },
+          {
+            "seed": ["model.12.cv2.bn", "out", "85 indices bfdbacd9f9d65d68"],
+            "actions": "7 actions c41ebddf9098e9b9"
+          }
+        ]
+      },
+      {
+        "label": "model.9.cv1.conv",
+        "score": 304.14777755737305,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.9.cv1.conv", "in", "128 indices 53f5266a8fbe02e1"],
+            "actions": "4 actions d1c2b386917d6308"
+          }
+        ]
+      },
+      {
+        "label": "model.15.cv1.branches.1.conv",
+        "score": 321.8310546875,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.12.cv2.bn", "out", "107 indices f9faa579a05b331f"],
+            "actions": "7 actions b75c11967b4e6c5d"
+          },
+          {
+            "seed": ["model.4.cv2.bn", "out", "53 indices 995b46da5c4915b6"],
+            "actions": "6 actions 0f15cdd692c2bd59"
+          }
+        ]
+      },
+      {
+        "label": "model.8.cv1.branches.1.conv",
+        "score": 326.9765682220459,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.8.cv1.branches.1.conv", "in", "128 indices e3e66e374fcf300a"],
+            "actions": "5 actions 99e94485ecf20c25"
+          }
+        ]
+      },
+      {
+        "label": "addition[model.8.m.0.cv2.conv]",
+        "score": 363.3340644836426,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.6.cv2.conv",
+        "score": 374.0429382324219,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.6.cv1.branches.0.bn", "out", "32 indices f4a1774622d25169"],
+            "actions": "4 actions 59d12a4bbb1116ac"
+          },
+          {
+            "seed": ["model.6.cv1.branches.1.bn", "out", "32 indices 164c86b1cc1c12ab"],
+            "actions": "12 actions 7c4c4e254fc21cfc"
+          }
+        ]
+      },
+      {
+        "label": "model.9.cv2.conv",
+        "score": 476.8585205078125,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.9.cv1.bn", "out", "64 indices e9cd39ab002ead5d"],
+            "actions": "3 actions 4ee914ac810df5cb"
+          }
+        ]
+      },
+      {
+        "label": "model.21.cv2.conv",
+        "score": 513.403865814209,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.21.cv1.branches.0.bn", "out", "42 indices 7ba57db8af1fc7af"],
+            "actions": "4 actions b886566c3a8ce1c7"
+          },
+          {
+            "seed": ["model.21.cv1.branches.1.bn", "out", "43 indices 648703525cf5c7fe"],
+            "actions": "5 actions 114cafc5cefc43f6"
+          },
+          {
+            "seed": ["model.21.m.0.cv2.bn", "out", "43 indices a96ccf3d4ab3db67"],
+            "actions": "4 actions 7e50849e16816be0"
+          }
+        ]
+      },
+      {
+        "label": "model.8.cv2.conv",
+        "score": 531.0437545776367,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.8.cv1.branches.0.bn", "out", "42 indices ad2d33bf9da895f0"],
+            "actions": "4 actions a9be04829ce2fc33"
+          },
+          {
+            "seed": ["model.8.cv1.branches.1.bn", "out", "43 indices 2bf012b5d8200a32"],
+            "actions": "8 actions 41867477bb7572e8"
+          }
+        ]
+      },
+      {
+        "label": "model.21.cv1.branches.1.conv",
+        "score": 553.1892395019531,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.19.bn", "out", "85 indices a88342de84351a90"],
+            "actions": "5 actions 506be9f3ec6404f6"
+          },
+          {
+            "seed": ["model.9.cv2.bn", "out", "171 indices 2ca7a13cd1dee085"],
+            "actions": "7 actions 1244b9197e46ebf0"
+          }
+        ]
+      },
+      {
+        "label": "model.12.cv1.branches.1.conv",
+        "score": 669.501594543457,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.9.cv2.bn", "out", "213 indices d9c1da5127ed13bf"],
+            "actions": "7 actions 4d8fb199c8afb328"
+          },
+          {
+            "seed": ["model.6.cv2.bn", "out", "107 indices d6be26d72c647bea"],
+            "actions": "6 actions 90bdcf358167b4c1"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "label": "model.15.cv1.branches.0.conv",
+        "score": 39.30967330932617,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.15.cv1.branches.0.conv", "out", "32 indices 00929cbab28e9179"],
+            "actions": "4 actions 44d8e63958810210"
+          }
+        ]
+      },
+      {
+        "label": "model.2.cv2.conv",
+        "score": 46.020416259765625,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.15.m.0.cv2.conv",
+        "score": 47.8988037109375,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.4.cv1.branches.0.conv",
+        "score": 48.7166748046875,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.4.cv1.branches.0.conv", "out", "32 indices 00929cbab28e9179"],
+            "actions": "4 actions 5af856c3d0e29adf"
+          }
+        ]
+      },
+      {
+        "label": "addition[model.2.m.0.cv2.conv]",
+        "score": 49.39088535308838,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.15.m.0.cv1.conv",
+        "score": 52.71509552001953,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.4.cv1.branches.1.conv",
+        "score": 89.21835136413574,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.4.cv1.branches.1.conv", "in", "32 indices 738c2a0005d49792"],
+            "actions": "5 actions 83a7daf068376ce1"
+          }
+        ]
+      },
+      {
+        "label": "model.18.cv1.branches.0.conv",
+        "score": 89.66899108886719,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.18.cv1.branches.0.conv", "out", "64 indices f793a06f886d9ed9"],
+            "actions": "4 actions 633d24f859eb0793"
+          }
+        ]
+      },
+      {
+        "label": "model.12.m.0.cv1.conv",
+        "score": 90.42095947265625,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "addition[model.4.m.1.cv2.conv]",
+        "score": 92.26813507080078,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.12.m.0.cv2.conv",
+        "score": 92.37128448486328,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.12.cv1.branches.0.conv",
+        "score": 92.88457489013672,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.12.cv1.branches.0.conv", "out", "64 indices f793a06f886d9ed9"],
+            "actions": "4 actions 57117d9543652d16"
+          }
+        ]
+      },
+      {
+        "label": "model.18.m.0.cv1.conv",
+        "score": 93.03465270996094,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.6.cv1.branches.0.conv",
+        "score": 93.31832885742188,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.6.cv1.branches.0.conv", "out", "64 indices f793a06f886d9ed9"],
+            "actions": "4 actions 73d9f3c76e26d8cb"
+          }
+        ]
+      },
+      {
+        "label": "model.18.m.0.cv2.conv",
+        "score": 93.79063415527344,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "addition[model.4.m.0.cv2.conv]",
+        "score": 95.84875679016113,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.15.cv2.conv",
+        "score": 136.62825870513916,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.15.cv1.branches.0.bn", "out", "10 indices 13,2,5,17,9,1,18,7,25,0"],
+            "actions": "4 actions befbf44e422c2bdc"
+          },
+          {
+            "seed": ["model.15.cv1.branches.1.bn", "out", "11 indices 11,29,21,0,30,10,1,3,24,8,14"],
+            "actions": "5 actions 2aa0ad250bf2675c"
+          },
+          {
+            "seed": ["model.15.m.0.cv2.bn", "out", "11 indices 15,2,4,17,7,5,28,20,21,3,18"],
+            "actions": "4 actions cc3cf91172483d76"
+          }
+        ]
+      },
+      {
+        "label": "model.6.cv1.branches.1.conv",
+        "score": 163.69377040863037,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.6.cv1.branches.1.conv", "in", "64 indices 2d290084aa2c610f"],
+            "actions": "5 actions 4bc85fbcdd16590c"
+          }
+        ]
+      },
+      {
+        "label": "addition[model.6.m.1.cv2.conv]",
+        "score": 173.13864707946777,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.6.m.0.cv2.conv]",
+        "score": 180.44879531860352,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.21.cv1.branches.0.conv",
+        "score": 182.9615936279297,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.21.cv1.branches.0.conv", "out", "128 indices 09e4af94ef5a1bae"],
+            "actions": "4 actions 5f7593047dd64b98"
+          }
+        ]
+      },
+      {
+        "label": "model.21.m.0.cv2.conv",
+        "score": 183.48947143554688,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.8.cv1.branches.0.conv",
+        "score": 184.85272216796875,
+        "regime": "FULL_BRANCH",
+        "edits": [
+          {
+            "seed": ["model.8.cv1.branches.0.conv", "out", "128 indices 09e4af94ef5a1bae"],
+            "actions": "4 actions 4c1cff042659b9ae"
+          }
+        ]
+      },
+      {
+        "label": "model.21.m.0.cv1.conv",
+        "score": 186.97523498535156,
+        "regime": "WIDTH_PARTIAL"
+      },
+      {
+        "label": "model.4.cv2.conv",
+        "score": 195.4375457763672,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.4.cv1.branches.0.bn", "out", "16 indices 7,2,6,21,12,28,15,26,25,13,0,30,17,14,10,9"],
+            "actions": "4 actions d7747693f2e79c1d"
+          },
+          {
+            "seed": ["model.4.cv1.branches.1.bn", "out", "16 indices 24,11,28,17,25,18,27,15,19,20,2,31,16,6,30,23"],
+            "actions": "12 actions cb76afbbcb93b1e1"
+          }
+        ]
+      },
+      {
+        "label": "model.12.cv2.conv",
+        "score": 252.72334671020508,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.12.cv1.branches.0.bn", "out", "22 indices 89c495abb71dc6df"],
+            "actions": "4 actions d805ba248f27fb05"
+          },
+          {
+            "seed": ["model.12.cv1.branches.1.bn", "out", "21 indices 89666289e2f19c2c"],
+            "actions": "5 actions 174cc96f6fabc1ec"
+          },
+          {
+            "seed": ["model.12.m.0.cv2.bn", "out", "21 indices 10b2bfa504efd017"],
+            "actions": "4 actions fb55f6213d13f79e"
+          }
+        ]
+      },
+      {
+        "label": "model.18.cv2.conv",
+        "score": 255.6717643737793,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.18.cv1.branches.0.bn", "out", "22 indices 5bdd943aed60b601"],
+            "actions": "4 actions c9501a2a3dcb2f0d"
+          },
+          {
+            "seed": ["model.18.cv1.branches.1.bn", "out", "21 indices 7cd744f47e3c5acb"],
+            "actions": "5 actions 00775e4696289a18"
+          },
+          {
+            "seed": ["model.18.m.0.cv2.bn", "out", "21 indices afdbe9e486e81542"],
+            "actions": "4 actions ef05f9af2318cf6a"
+          }
+        ]
+      },
+      {
+        "label": "model.18.cv1.branches.1.conv",
+        "score": 270.1448783874512,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.16.bn", "out", "43 indices 6dc12c133d45464a"],
+            "actions": "5 actions 8269a15ec5006c84"
+          },
+          {
+            "seed": ["model.12.cv2.bn", "out", "85 indices bfdbacd9f9d65d68"],
+            "actions": "7 actions c41ebddf9098e9b9"
+          }
+        ]
+      },
+      {
+        "label": "model.9.cv1.conv",
+        "score": 304.14777755737305,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.9.cv1.conv", "in", "128 indices 53f5266a8fbe02e1"],
+            "actions": "4 actions d1c2b386917d6308"
+          }
+        ]
+      },
+      {
+        "label": "model.15.cv1.branches.1.conv",
+        "score": 321.8310546875,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.12.cv2.bn", "out", "107 indices f9faa579a05b331f"],
+            "actions": "7 actions b75c11967b4e6c5d"
+          },
+          {
+            "seed": ["model.4.cv2.bn", "out", "53 indices 995b46da5c4915b6"],
+            "actions": "6 actions 0f15cdd692c2bd59"
+          }
+        ]
+      },
+      {
+        "label": "model.8.cv1.branches.1.conv",
+        "score": 326.9765682220459,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.8.cv1.branches.1.conv", "in", "128 indices e3e66e374fcf300a"],
+            "actions": "5 actions 99e94485ecf20c25"
+          }
+        ]
+      },
+      {
+        "label": "addition[model.8.m.0.cv2.conv]",
+        "score": 363.3340644836426,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "model.6.cv2.conv",
+        "score": 374.0429382324219,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.6.cv1.branches.0.bn", "out", "32 indices f4a1774622d25169"],
+            "actions": "4 actions 59d12a4bbb1116ac"
+          },
+          {
+            "seed": ["model.6.cv1.branches.1.bn", "out", "32 indices 164c86b1cc1c12ab"],
+            "actions": "12 actions 7c4c4e254fc21cfc"
+          }
+        ]
+      },
+      {
+        "label": "model.9.cv2.conv",
+        "score": 476.8585205078125,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.9.cv1.bn", "out", "64 indices e9cd39ab002ead5d"],
+            "actions": "3 actions 4ee914ac810df5cb"
+          }
+        ]
+      },
+      {
+        "label": "model.21.cv2.conv",
+        "score": 513.403865814209,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.21.cv1.branches.0.bn", "out", "42 indices 7ba57db8af1fc7af"],
+            "actions": "4 actions b886566c3a8ce1c7"
+          },
+          {
+            "seed": ["model.21.cv1.branches.1.bn", "out", "43 indices 648703525cf5c7fe"],
+            "actions": "5 actions 114cafc5cefc43f6"
+          },
+          {
+            "seed": ["model.21.m.0.cv2.bn", "out", "43 indices a96ccf3d4ab3db67"],
+            "actions": "4 actions 7e50849e16816be0"
+          }
+        ]
+      },
+      {
+        "label": "model.8.cv2.conv",
+        "score": 531.0437545776367,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.8.cv1.branches.0.bn", "out", "42 indices ad2d33bf9da895f0"],
+            "actions": "4 actions a9be04829ce2fc33"
+          },
+          {
+            "seed": ["model.8.cv1.branches.1.bn", "out", "43 indices 2bf012b5d8200a32"],
+            "actions": "8 actions 41867477bb7572e8"
+          }
+        ]
+      },
+      {
+        "label": "model.21.cv1.branches.1.conv",
+        "score": 553.1892395019531,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.19.bn", "out", "85 indices a88342de84351a90"],
+            "actions": "5 actions 506be9f3ec6404f6"
+          },
+          {
+            "seed": ["model.9.cv2.bn", "out", "171 indices 2ca7a13cd1dee085"],
+            "actions": "7 actions 1244b9197e46ebf0"
+          }
+        ]
+      },
+      {
+        "label": "model.12.cv1.branches.1.conv",
+        "score": 669.501594543457,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.9.cv2.bn", "out", "213 indices d9c1da5127ed13bf"],
+            "actions": "7 actions 4d8fb199c8afb328"
+          },
+          {
+            "seed": ["model.6.cv2.bn", "out", "107 indices d6be26d72c647bea"],
+            "actions": "6 actions 90bdcf358167b4c1"
+          }
+        ]
+      }
+    ]
+  ]
+}

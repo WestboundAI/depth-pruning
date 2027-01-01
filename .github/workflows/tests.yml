@@ -1,0 +1,131 @@
+name: Tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:  # release.yml runs them for a tag
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: core
+            extras: dev
+            python: "3.10"
+          - suite: vision
+            extras: dev,vision
+          - suite: yolo
+            extras: dev,yolo
+          - suite: transformers-5
+            extras: dev,llm,speech
+          - suite: pytorch-2.16
+            extras: dev,vision,yolo,speech
+            python: "3.13"
+            torch: 2.16.0
+            torchvision: 0.29.1
+          - suite: transformers-5.27
+            extras: dev
+            torch: 2.16.0
+            also: transformers==5.27.1
+    env:
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "1"
+      EXTRAS: ${{ matrix.extras }}
+      ALSO: ${{ matrix.also }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python || '3.11' }}
+          cache: pip
+      - name: Create an isolated environment
+        run: |
+          python -m venv --upgrade-deps "$RUNNER_TEMP/venv"  # Python 3.10 brings a pip that fails on PyTorch's index
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Build and install the wheel
+        env:
+          TORCH: ${{ matrix.torch || '2.10.0' }}
+          TORCHVISION: ${{ matrix.torchvision || '0.25.0' }}
+        run: |
+          packages=("torch==$TORCH")
+          if [[ ",$EXTRAS," == *,vision,* || ",$EXTRAS," == *,yolo,* ]]; then
+            packages+=("torchvision==$TORCHVISION")
+          fi
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "${packages[@]}"
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/dist" .
+          wheel=("$RUNNER_TEMP"/dist/*.whl)
+          requirements=("${wheel[0]}[$EXTRAS]")
+          if [[ -n "$ALSO" ]]; then requirements+=("$ALSO"); fi
+          python -m pip install "${requirements[@]}"
+          python -m pip check
+      - name: Check installed public API and required dependencies
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -I - <<'PY'
+          import os
+          import sysconfig
+          from importlib.util import find_spec
+          from pathlib import Path
+          import depth_pruning as dp
+
+          assert Path(dp.__file__).resolve().is_relative_to(Path(sysconfig.get_path("purelib")).resolve())
+          for name in dp.__all__:
+              getattr(dp, name)
+
+          extras = set(os.environ["EXTRAS"].split(","))
+          yolo = "yolo" in extras
+          language = bool(extras & {"llm", "speech"}) or "transformers" in os.environ["ALSO"]
+          expected = {
+              "torchvision": "vision" in extras or yolo,
+              "ultralytics": yolo,
+              "transformers": language,
+              "datasets": "llm" in extras,
+          }
+          assert {name: find_spec(name) is not None for name in expected} == expected
+          if "vision" in extras:
+              from torchvision.models import resnet18
+              import huggingface_hub
+              import pyarrow
+          if yolo:
+              from ultralytics.nn.tasks import DetectionModel
+          if language:
+              from transformers import Qwen3_5ForCausalLM, Qwen3ForCausalLM
+              from transformers.models.qwen2_5_omni.modeling_qwen2_5_omni import Qwen2_5OmniThinkerTextModel
+          PY
+      - name: Run tests against the installed wheel
+        working-directory: ${{ runner.temp }}
+        run: |
+          git -C "$GITHUB_WORKSPACE" archive HEAD ':!depth_pruning' | tar -x
+          python -I -m pytest -q
+
+  docs:
+    runs-on: ubuntu-latest
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+      DOCS_SITE: https://docs.example.org
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.23.4"
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - run: npm ci
+      - name: Build and check the website, at an address of its own and under a path
+        run: |
+          for base in / /depth-pruning/; do
+            rm -rf dist .astro node_modules/.astro  # Astro keeps the links of the last build
+            BASE="$base" npm run build
+            BASE="$base" npm run check
+          done

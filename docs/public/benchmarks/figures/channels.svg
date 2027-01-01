@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="886" height="229" viewBox="-12 -12 886 229" role="img" aria-label="The quality left after one removal that must also drop channels, for every width scorer" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<style>@media (prefers-color-scheme: dark) {.fill-surface {fill: #0d1117} .stroke-surface {stroke: #0d1117} .fill-text {fill: #efefef} .stroke-text {stroke: #efefef} .fill-muted {fill: #9c9c9c} .stroke-muted {stroke: #9c9c9c} .fill-grid {fill: #2a2f36} .stroke-grid {stroke: #2a2f36} .fill-axis {fill: #474747} .stroke-axis {stroke: #474747} .fill-trial {fill: #338ced} .stroke-trial {stroke: #338ced} .fill-activations {fill: #e76624} .stroke-activations {stroke: #e76624} .fill-weights {fill: #00a888} .stroke-weights {stroke: #00a888} .fill-nothing {fill: #6a6a6a} .stroke-nothing {stroke: #6a6a6a}}</style>
+<rect x="-12" y="-12" width="886" height="229" rx="6" class="fill-surface" fill="#ffffff"/>
+<text x="0" y="12" font-size="12" font-weight="400" text-anchor="start" class="fill-muted" fill="#666666">Quality left after one removal that must also drop channels, in % of the untouched model</text>
+<polyline points="0,70 862,70" class="stroke-grid" stroke="#e7e7e7" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="0" y="88" font-size="12" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">Activation Taylor, aligned</text>
+<polyline points="0,97 862,97" class="stroke-grid" stroke="#e7e7e7" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="0" y="115" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">Activation Taylor, one by one</text>
+<polyline points="0,124 862,124" class="stroke-grid" stroke="#e7e7e7" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="0" y="142" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">Weight Taylor</text>
+<polyline points="0,151 862,151" class="stroke-grid" stroke="#e7e7e7" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="0" y="169" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">Weight magnitude</text>
+<polyline points="0,178 862,178" class="stroke-grid" stroke="#e7e7e7" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="0" y="196" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">Random</text>
+<text x="176" y="44" font-size="13" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">CNNs</text>
+<text x="176" y="60" font-size="12" font-weight="400" text-anchor="start" class="fill-muted" fill="#666666">10 removals</text>
+<path d="M176,77h3.14804a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-3.14804z" class="fill-activations" fill="#f47230"/>
+<text x="191.148" y="88" font-size="12" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">3.7%</text>
+<path d="M176,104h0.788791a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-0.788791z" class="fill-activations" fill="#f47230"/>
+<text x="188.789" y="115" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">2.5%</text>
+<path d="M176,131h0a3.15025,4 0 0 1 3.15025,4v5a3.15025,4 0 0 1 -3.15025,4h0z" class="fill-weights" fill="#00b894"/>
+<text x="187.15" y="142" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">1.6%</text>
+<path d="M176,158h0a3.45684,4 0 0 1 3.45684,4v5a3.45684,4 0 0 1 -3.45684,4h0z" class="fill-weights" fill="#00b894"/>
+<text x="187.457" y="169" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">1.8%</text>
+<path d="M176,185h0a1.99008,4 0 0 1 1.99008,4v5a1.99008,4 0 0 1 -1.99008,4h0z" class="fill-nothing" fill="#b4b4b4"/>
+<text x="185.99" y="196" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">1.0%</text>
+<text x="290.333" y="44" font-size="13" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">YOLOv5nu</text>
+<text x="290.333" y="60" font-size="12" font-weight="400" text-anchor="start" class="fill-muted" fill="#666666">9 removals</text>
+<path d="M290.333,77h29.2475a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-29.2475z" class="fill-activations" fill="#f47230"/>
+<text x="331.581" y="88" font-size="12" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">17.1%</text>
+<path d="M290.333,104h23.7313a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-23.7313z" class="fill-activations" fill="#f47230"/>
+<text x="326.065" y="115" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">14.3%</text>
+<path d="M290.333,131h24.9312a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-24.9312z" class="fill-weights" fill="#00b894"/>
+<text x="327.265" y="142" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">14.9%</text>
+<path d="M290.333,158h19.6837a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-19.6837z" class="fill-weights" fill="#00b894"/>
+<text x="322.017" y="169" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">12.2%</text>
+<path d="M290.333,185h21.1371a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-21.1371z" class="fill-nothing" fill="#b4b4b4"/>
+<text x="323.47" y="196" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">12.9%</text>
+<text x="404.667" y="44" font-size="13" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">YOLOv8n</text>
+<text x="404.667" y="60" font-size="12" font-weight="400" text-anchor="start" class="fill-muted" fill="#666666">11 removals</text>
+<path d="M404.667,77h40.5666a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-40.5666z" class="fill-activations" fill="#f47230"/>
+<text x="457.233" y="88" font-size="12" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">22.9%</text>
+<path d="M404.667,104h36.47a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-36.47z" class="fill-activations" fill="#f47230"/>
+<text x="453.137" y="115" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">20.8%</text>
+<path d="M404.667,131h30.6464a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-30.6464z" class="fill-weights" fill="#00b894"/>
+<text x="447.313" y="142" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">17.8%</text>
+<path d="M404.667,158h31.664a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-31.664z" class="fill-weights" fill="#00b894"/>
+<text x="448.331" y="169" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">18.3%</text>
+<path d="M404.667,185h30.8201a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-30.8201z" class="fill-nothing" fill="#b4b4b4"/>
+<text x="447.487" y="196" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">17.9%</text>
+<text x="519" y="44" font-size="13" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">YOLO11n</text>
+<text x="519" y="60" font-size="12" font-weight="400" text-anchor="start" class="fill-muted" fill="#666666">13 removals</text>
+<path d="M519,77h50.8764a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-50.8764z" class="fill-activations" fill="#f47230"/>
+<text x="581.876" y="88" font-size="12" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">28.2%</text>
+<path d="M519,104h45.7444a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-45.7444z" class="fill-activations" fill="#f47230"/>
+<text x="576.744" y="115" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">25.6%</text>
+<path d="M519,131h48.2152a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-48.2152z" class="fill-weights" fill="#00b894"/>
+<text x="579.215" y="142" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">26.9%</text>
+<path d="M519,158h41.7012a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-41.7012z" class="fill-weights" fill="#00b894"/>
+<text x="572.701" y="169" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">23.5%</text>
+<path d="M519,185h41.0645a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-41.0645z" class="fill-nothing" fill="#b4b4b4"/>
+<text x="572.065" y="196" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">23.2%</text>
+<text x="633.333" y="44" font-size="13" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">YOLO26n</text>
+<text x="633.333" y="60" font-size="12" font-weight="400" text-anchor="start" class="fill-muted" fill="#666666">15 removals</text>
+<path d="M633.333,77h46.5295a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-46.5295z" class="fill-activations" fill="#f47230"/>
+<text x="691.863" y="88" font-size="12" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">26.0%</text>
+<path d="M633.333,104h35.914a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-35.914z" class="fill-activations" fill="#f47230"/>
+<text x="681.247" y="115" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">20.5%</text>
+<path d="M633.333,131h31.4202a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-31.4202z" class="fill-weights" fill="#00b894"/>
+<text x="676.754" y="142" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">18.2%</text>
+<path d="M633.333,158h31.9366a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-31.9366z" class="fill-weights" fill="#00b894"/>
+<text x="677.27" y="169" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">18.5%</text>
+<path d="M633.333,185h30.6545a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-30.6545z" class="fill-nothing" fill="#b4b4b4"/>
+<text x="675.988" y="196" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">17.8%</text>
+<text x="747.667" y="44" font-size="13" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">All</text>
+<text x="747.667" y="60" font-size="12" font-weight="400" text-anchor="start" class="fill-muted" fill="#666666">58 removals</text>
+<path d="M747.667,77h36.2117a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-36.2117z" class="fill-activations" fill="#f47230"/>
+<text x="795.878" y="88" font-size="12" font-weight="600" text-anchor="start" class="fill-text" fill="#191919">20.7%</text>
+<path d="M747.667,104h30.2763a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-30.2763z" class="fill-activations" fill="#f47230"/>
+<text x="789.943" y="115" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">17.6%</text>
+<path d="M747.667,131h28.4671a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-28.4671z" class="fill-weights" fill="#00b894"/>
+<text x="788.134" y="142" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">16.7%</text>
+<path d="M747.667,158h26.5722a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-26.5722z" class="fill-weights" fill="#00b894"/>
+<text x="786.239" y="169" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">15.7%</text>
+<path d="M747.667,185h25.9106a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-25.9106z" class="fill-nothing" fill="#b4b4b4"/>
+<text x="785.577" y="196" font-size="12" font-weight="400" text-anchor="start" class="fill-text" fill="#191919">15.4%</text>
+</svg>

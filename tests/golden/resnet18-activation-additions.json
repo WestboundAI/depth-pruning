@@ -1,0 +1,122 @@
+{
+  "platform": "f101ce40cd6c",
+  "parameters": [11181642, 1739338],
+  "outputs": [[[2, 10], 9.343995723873377, 1.2331855297088623]],
+  "pruned": ["addition[layer4.1.conv2]", "addition[layer3.1.conv2]", "addition[layer4.0.conv2]"],
+  "deleted_modules": ["layer3.1", "layer3.1.bn1", "layer3.1.bn2", "layer3.1.conv1", "layer3.1.conv2", "layer3.1.relu", "layer3.1.relu_call1", "layer4.0.bn1", "layer4.0.bn2", "layer4.0.conv1", "layer4.0.conv2", "layer4.0.relu", "layer4.0.relu_call1", "layer4.1", "layer4.1.bn1", "layer4.1.bn2", "layer4.1.conv1", "layer4.1.conv2", "layer4.1.relu", "layer4.1.relu_call1"],
+  "resized_parameters": {},
+  "pruned_outputs": [[[2, 10], 9.021191461011767, 0.9919715523719788]],
+  "rounds": [
+    [
+      {
+        "label": "addition[layer4.1.conv2]",
+        "score": 4.530182838439941,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer3.1.conv2]",
+        "score": 6.6011505126953125,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer4.0.conv2]",
+        "score": 8.356743812561035,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer2.1.conv2]",
+        "score": 10.130925178527832,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer1.1.conv2]",
+        "score": 12.067323684692383,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer3.0.conv2]",
+        "score": 13.604718208312988,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer1.0.conv2]",
+        "score": 15.270729064941406,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer2.0.conv2]",
+        "score": 15.439186096191406,
+        "regime": "ADDITION"
+      }
+    ],
+    [
+      {
+        "label": "addition[layer3.1.conv2]",
+        "score": 5.788543224334717,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer4.0.conv2]",
+        "score": 8.715975761413574,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer2.1.conv2]",
+        "score": 8.872710227966309,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer1.1.conv2]",
+        "score": 11.027429580688477,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer3.0.conv2]",
+        "score": 11.801217079162598,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer2.0.conv2]",
+        "score": 13.855691909790039,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer1.0.conv2]",
+        "score": 13.94043254852295,
+        "regime": "ADDITION"
+      }
+    ],
+    [
+      {
+        "label": "addition[layer4.0.conv2]",
+        "score": 5.72510290145874,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer2.1.conv2]",
+        "score": 6.539266586303711,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer3.0.conv2]",
+        "score": 8.261314392089844,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer1.1.conv2]",
+        "score": 8.724137306213379,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer2.0.conv2]",
+        "score": 10.887903213500977,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[layer1.0.conv2]",
+        "score": 11.274112701416016,
+        "regime": "ADDITION"
+      }
+    ]
+  ]
+}

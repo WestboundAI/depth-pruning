@@ -1,0 +1,396 @@
+{
+  "platform": "f101ce40cd6c",
+  "parameters": [12576, 9504],
+  "outputs": [[[2, 8, 100], 95.44827778330364, 0.31258270144462585]],
+  "pruned": ["model.layers.2.mlp.down_proj", "model.layers.1.mlp.down_proj", "model.layers.0.mlp.down_proj"],
+  "deleted_modules": ["model.layers.0.mlp.down_proj", "model.layers.1.mlp.down_proj", "model.layers.2.mlp.down_proj"],
+  "resized_parameters": {
+    "model.layers.0.mlp.gate_proj.weight": [[32, 16], [16, 16]],
+    "model.layers.0.mlp.up_proj.weight": [[32, 16], [16, 16]],
+    "model.layers.1.mlp.gate_proj.weight": [[32, 16], [16, 16]],
+    "model.layers.1.mlp.up_proj.weight": [[32, 16], [16, 16]],
+    "model.layers.2.mlp.gate_proj.weight": [[32, 16], [16, 16]],
+    "model.layers.2.mlp.up_proj.weight": [[32, 16], [16, 16]]
+  },
+  "pruned_outputs": [[[2, 8, 100], 95.30038795601286, 0.3013984262943268]],
+  "rounds": [
+    [
+      {
+        "label": "model.layers.2.mlp.down_proj",
+        "score": 0.015913287177681923,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.mlp.down_proj", "in", "16 indices 0,1,2,8,10,14,17,20,21,22,26,27,28,29,30,31"],
+            "actions": "4 actions eca64ec7d7151f3f"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.1.mlp.down_proj",
+        "score": 0.01719806343317032,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.mlp.down_proj", "in", "16 indices 1,2,3,6,9,10,13,18,19,20,21,24,27,28,30,31"],
+            "actions": "4 actions dbbfa435aa17e8a9"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.0.mlp.down_proj",
+        "score": 0.021011386066675186,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.mlp.down_proj", "in", "16 indices 1,7,8,9,11,13,15,16,17,21,25,27,28,29,30,31"],
+            "actions": "4 actions ddbf0c42fb9d541e"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.1.mlp.up_proj",
+        "score": 0.057761818170547485,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.mlp.up_proj",
+        "score": 0.058080777525901794,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.0.mlp.up_proj",
+        "score": 0.06381381303071976,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.mlp.gate_proj",
+        "score": 0.11374837160110474,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.mlp.gate_proj",
+        "score": 0.11732037365436554,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.0.mlp.gate_proj",
+        "score": 0.1378367692232132,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.self_attn.o_proj",
+        "score": 0.3665207317098975,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.self_attn.o_proj", "in", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.1.self_attn.k_proj", 2, 16], ["model.layers.1.self_attn.q_proj", 4, 32], ["model.layers.1.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 2c33efc18ea990f9"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.2.self_attn.o_proj",
+        "score": 0.6309439959004521,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.self_attn.o_proj", "in", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.2.self_attn.k_proj", 2, 16], ["model.layers.2.self_attn.q_proj", 4, 32], ["model.layers.2.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions a55d76bfe5a2b113"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.0.self_attn.o_proj",
+        "score": 0.6723060663789511,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.self_attn.o_proj", "in", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.0.self_attn.k_proj", 2, 16], ["model.layers.0.self_attn.q_proj", 4, 32], ["model.layers.0.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 19c53ad9c8520a5a"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.1.self_attn]",
+        "score": 0.680173184722662,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.self_attn.q_proj", "out", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.1.self_attn.k_proj", 2, 16], ["model.layers.1.self_attn.q_proj", 4, 32], ["model.layers.1.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 2c33efc18ea990f9"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.2.self_attn]",
+        "score": 0.7058119215071201,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.self_attn.q_proj", "out", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.2.self_attn.k_proj", 2, 16], ["model.layers.2.self_attn.q_proj", 4, 32], ["model.layers.2.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions a55d76bfe5a2b113"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.0.self_attn]",
+        "score": 0.979124303907156,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.self_attn.q_proj", "out", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.0.self_attn.k_proj", 2, 16], ["model.layers.0.self_attn.q_proj", 4, 32], ["model.layers.0.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 19c53ad9c8520a5a"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "label": "model.layers.1.mlp.down_proj",
+        "score": 0.02172560803592205,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.mlp.down_proj", "in", "16 indices 1,2,3,6,8,10,13,14,15,16,19,20,23,27,28,29"],
+            "actions": "4 actions 823609b7cd04b1e5"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.0.mlp.down_proj",
+        "score": 0.022080689668655396,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.mlp.down_proj", "in", "16 indices 0,1,5,7,11,13,15,16,17,21,25,27,28,29,30,31"],
+            "actions": "4 actions 9d3cd5ef57e586fc"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.1.mlp.up_proj",
+        "score": 0.05918733403086662,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.0.mlp.up_proj",
+        "score": 0.06631951034069061,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.mlp.gate_proj",
+        "score": 0.11595214158296585,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.0.mlp.gate_proj",
+        "score": 0.1422007530927658,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.mlp.up_proj",
+        "score": 0.2562572956085205,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.self_attn.o_proj",
+        "score": 0.3854455091059208,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.self_attn.o_proj", "in", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.1.self_attn.k_proj", 2, 16], ["model.layers.1.self_attn.q_proj", 4, 32], ["model.layers.1.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 2c33efc18ea990f9"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.2.mlp.gate_proj",
+        "score": 0.5944504141807556,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.self_attn.o_proj",
+        "score": 0.6501951208338141,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.self_attn.o_proj", "in", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.2.self_attn.k_proj", 2, 16], ["model.layers.2.self_attn.q_proj", 4, 32], ["model.layers.2.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions a55d76bfe5a2b113"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.0.self_attn.o_proj",
+        "score": 0.6931861024349928,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.self_attn.o_proj", "in", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.0.self_attn.k_proj", 2, 16], ["model.layers.0.self_attn.q_proj", 4, 32], ["model.layers.0.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 19c53ad9c8520a5a"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.1.self_attn]",
+        "score": 0.7108044549822807,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.self_attn.q_proj", "out", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.1.self_attn.k_proj", 2, 16], ["model.layers.1.self_attn.q_proj", 4, 32], ["model.layers.1.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 2c33efc18ea990f9"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.2.self_attn]",
+        "score": 0.7237710133194923,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.self_attn.q_proj", "out", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.2.self_attn.k_proj", 2, 16], ["model.layers.2.self_attn.q_proj", 4, 32], ["model.layers.2.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions a55d76bfe5a2b113"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.0.self_attn]",
+        "score": 0.9866936542093754,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.self_attn.q_proj", "out", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.0.self_attn.k_proj", 2, 16], ["model.layers.0.self_attn.q_proj", 4, 32], ["model.layers.0.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 19c53ad9c8520a5a"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "label": "model.layers.0.mlp.down_proj",
+        "score": 0.023128241300582886,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.mlp.down_proj", "in", "16 indices 0,1,4,7,11,13,15,16,17,21,23,27,28,29,30,31"],
+            "actions": "4 actions 1f64f2301ab585c3"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.0.mlp.up_proj",
+        "score": 0.06918755173683167,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.0.mlp.gate_proj",
+        "score": 0.14485374093055725,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.mlp.up_proj",
+        "score": 0.25824877619743347,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.mlp.up_proj",
+        "score": 0.32874491810798645,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.self_attn.o_proj",
+        "score": 0.3901329878717661,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.self_attn.o_proj", "in", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.1.self_attn.k_proj", 2, 16], ["model.layers.1.self_attn.q_proj", 4, 32], ["model.layers.1.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 2c33efc18ea990f9"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.2.mlp.gate_proj",
+        "score": 0.5912905931472778,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.self_attn.o_proj",
+        "score": 0.6328841270878911,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.self_attn.o_proj", "in", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.2.self_attn.k_proj", 2, 16], ["model.layers.2.self_attn.q_proj", 4, 32], ["model.layers.2.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions a55d76bfe5a2b113"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.1.mlp.gate_proj",
+        "score": 0.6869375109672546,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "attention[model.layers.2.self_attn]",
+        "score": 0.6948918364942074,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.self_attn.q_proj", "out", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.2.self_attn.k_proj", 2, 16], ["model.layers.2.self_attn.q_proj", 4, 32], ["model.layers.2.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions a55d76bfe5a2b113"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.1.self_attn]",
+        "score": 0.695226326584816,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.self_attn.q_proj", "out", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.1.self_attn.k_proj", 2, 16], ["model.layers.1.self_attn.q_proj", 4, 32], ["model.layers.1.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 2c33efc18ea990f9"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.0.self_attn.o_proj",
+        "score": 0.7292240485548973,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.self_attn.o_proj", "in", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.0.self_attn.k_proj", 2, 16], ["model.layers.0.self_attn.q_proj", 4, 32], ["model.layers.0.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 19c53ad9c8520a5a"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.0.self_attn]",
+        "score": 0.9791142120957375,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.self_attn.q_proj", "out", "16 indices 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"],
+            "heads": [["model.layers.0.self_attn.k_proj", 2, 16], ["model.layers.0.self_attn.q_proj", 4, 32], ["model.layers.0.self_attn.v_proj", 2, 16]],
+            "actions": "4 actions 19c53ad9c8520a5a"
+          }
+        ]
+      }
+    ]
+  ]
+}

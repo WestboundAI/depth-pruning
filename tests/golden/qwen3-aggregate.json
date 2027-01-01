@@ -1,0 +1,299 @@
+{
+  "platform": "f101ce40cd6c",
+  "parameters": [12576, 11040],
+  "outputs": [[[2, 8, 100], 95.44827778330364, 0.31258270144462585]],
+  "pruned": ["model.layers.0.mlp.gate_proj", "model.layers.2.mlp.gate_proj", "model.layers.1.mlp.gate_proj"],
+  "deleted_modules": ["model.layers.0.mlp.act_fn", "model.layers.0.mlp.gate_proj", "model.layers.1.mlp.act_fn", "model.layers.1.mlp.gate_proj", "model.layers.2.mlp.act_fn", "model.layers.2.mlp.gate_proj"],
+  "resized_parameters": {},
+  "pruned_outputs": [[[2, 8, 100], 97.90723401155265, 0.2545773983001709]],
+  "rounds": [
+    [
+      {
+        "label": "model.layers.0.mlp.gate_proj",
+        "score": 0.21628281474113464,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.mlp.gate_proj",
+        "score": 0.21823236346244812,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.mlp.gate_proj",
+        "score": 0.22201299667358398,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.mlp.up_proj",
+        "score": 0.22481003403663635,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.0.mlp.up_proj",
+        "score": 0.24087835848331451,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.mlp.up_proj",
+        "score": 0.24296972155570984,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.mlp.down_proj",
+        "score": 0.4079478085041046,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.mlp.down_proj", "in", "16 indices 24,19,25,15,9,12,21,27,1,22,30,23,16,4,31,13"],
+            "actions": "4 actions 1a00bea8c51e83a2"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.1.mlp.down_proj",
+        "score": 0.41381797194480896,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.mlp.down_proj", "in", "16 indices 25,5,1,24,12,19,22,11,9,15,6,16,23,14,17,8"],
+            "actions": "4 actions 932cbe39e169c411"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.0.mlp.down_proj",
+        "score": 0.42378032207489014,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.mlp.down_proj", "in", "16 indices 24,10,12,28,15,18,11,17,30,0,22,26,2,13,21,1"],
+            "actions": "4 actions 3912e4fde36808a0"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.0.self_attn]",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "attention[model.layers.1.self_attn]",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "attention[model.layers.2.self_attn]",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "model.layers.0.self_attn.o_proj",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "model.layers.1.self_attn.o_proj",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "model.layers.2.self_attn.o_proj",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      }
+    ],
+    [
+      {
+        "label": "model.layers.2.mlp.gate_proj",
+        "score": 0.21823236346244812,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.mlp.gate_proj",
+        "score": 0.22201299667358398,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.mlp.up_proj",
+        "score": 0.22481003403663635,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.mlp.up_proj",
+        "score": 0.24296972155570984,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.0.mlp.down_proj",
+        "score": 0.31629736721515656,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.mlp.down_proj", "in", "16 indices 24,12,10,0,16,29,18,2,15,28,17,22,11,8,30,21"],
+            "actions": "2 actions 2e8fc2d04c04c6fa"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.0.mlp.up_proj",
+        "score": 0.32241852581501007,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.mlp.up_proj", "out", "16 indices 24,12,10,0,16,29,18,2,15,28,17,22,11,8,30,21"],
+            "actions": "2 actions 2e8fc2d04c04c6fa"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.2.mlp.down_proj",
+        "score": 0.4079478085041046,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.mlp.down_proj", "in", "16 indices 24,19,25,15,9,12,21,27,1,22,30,23,16,4,31,13"],
+            "actions": "4 actions 1a00bea8c51e83a2"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.1.mlp.down_proj",
+        "score": 0.41381797194480896,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.mlp.down_proj", "in", "16 indices 25,5,1,24,12,19,22,11,9,15,6,16,23,14,17,8"],
+            "actions": "4 actions 932cbe39e169c411"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.0.self_attn]",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "attention[model.layers.1.self_attn]",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "attention[model.layers.2.self_attn]",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "model.layers.0.self_attn.o_proj",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "model.layers.1.self_attn.o_proj",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "model.layers.2.self_attn.o_proj",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      }
+    ],
+    [
+      {
+        "label": "model.layers.1.mlp.gate_proj",
+        "score": 0.22201299667358398,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.1.mlp.up_proj",
+        "score": 0.24296972155570984,
+        "regime": "FULL_BRANCH"
+      },
+      {
+        "label": "model.layers.2.mlp.up_proj",
+        "score": 0.303999125957489,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.mlp.up_proj", "out", "16 indices 9,24,25,14,27,19,12,15,22,21,31,30,1,4,29,23"],
+            "actions": "2 actions 8f9b4fddce051311"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.2.mlp.down_proj",
+        "score": 0.31305910646915436,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.2.mlp.down_proj", "in", "16 indices 9,24,25,14,27,19,12,15,22,21,31,30,1,4,29,23"],
+            "actions": "2 actions 8f9b4fddce051311"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.0.mlp.down_proj",
+        "score": 0.31629736721515656,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.mlp.down_proj", "in", "16 indices 24,12,10,0,16,29,18,2,15,28,17,22,11,8,30,21"],
+            "actions": "2 actions 2e8fc2d04c04c6fa"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.0.mlp.up_proj",
+        "score": 0.32241852581501007,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.0.mlp.up_proj", "out", "16 indices 24,12,10,0,16,29,18,2,15,28,17,22,11,8,30,21"],
+            "actions": "2 actions 2e8fc2d04c04c6fa"
+          }
+        ]
+      },
+      {
+        "label": "model.layers.1.mlp.down_proj",
+        "score": 0.41381797194480896,
+        "regime": "WIDTH_PARTIAL",
+        "edits": [
+          {
+            "seed": ["model.layers.1.mlp.down_proj", "in", "16 indices 25,5,1,24,12,19,22,11,9,15,6,16,23,14,17,8"],
+            "actions": "4 actions 932cbe39e169c411"
+          }
+        ]
+      },
+      {
+        "label": "attention[model.layers.0.self_attn]",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "attention[model.layers.1.self_attn]",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "attention[model.layers.2.self_attn]",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "model.layers.0.self_attn.o_proj",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "model.layers.1.self_attn.o_proj",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      },
+      {
+        "label": "model.layers.2.self_attn.o_proj",
+        "score": Infinity,
+        "unsupported": "AggregateDepthImportance cannot score head width edits"
+      }
+    ]
+  ]
+}

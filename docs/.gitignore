@@ -1,0 +1,8 @@
+/node_modules/
+/.astro/
+/dist/
+
+# Copies that tools/pages.mjs makes: the guides of the examples, and images from assets/
+/public/images/
+/src/content/docs/prune-your-model/*.md
+!/src/content/docs/prune-your-model/your-own-model.md

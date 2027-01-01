@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+
+# Editors and operating systems
+.cursor/
+.idea/
+.vscode/
+.DS_Store
+
+# Models that the examples download or that you save
+*.pt
+*.pt2
+*.pth
+*.onnx
+*.onnx.data
+*.safetensors
+*.zip
+
+# Results of the examples
+outputs/
+runs/
+*.csv
+*.log

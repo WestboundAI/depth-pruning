@@ -1,0 +1,92 @@
+{
+  "platform": "f101ce40cd6c",
+  "parameters": [12576, 7920],
+  "outputs": [[[2, 8, 100], 95.44827778330364, 0.31258270144462585]],
+  "pruned": ["addition[model.layers.1.mlp.down_proj]", "addition[model.layers.2.mlp.down_proj]", "addition[model.layers.0.mlp.down_proj]"],
+  "deleted_modules": ["model.layers.0.mlp", "model.layers.0.mlp.act_fn", "model.layers.0.mlp.down_proj", "model.layers.0.mlp.gate_proj", "model.layers.0.mlp.up_proj", "model.layers.1.mlp", "model.layers.1.mlp.act_fn", "model.layers.1.mlp.down_proj", "model.layers.1.mlp.gate_proj", "model.layers.1.mlp.up_proj", "model.layers.2.mlp", "model.layers.2.mlp.act_fn", "model.layers.2.mlp.down_proj", "model.layers.2.mlp.gate_proj", "model.layers.2.mlp.up_proj"],
+  "resized_parameters": {},
+  "pruned_outputs": [[[2, 8, 100], 95.51609898854804, 0.31108400225639343]],
+  "rounds": [
+    [
+      {
+        "label": "addition[model.layers.1.mlp.down_proj]",
+        "score": 0.002913418924435973,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.2.mlp.down_proj]",
+        "score": 0.0034367202315479517,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.0.mlp.down_proj]",
+        "score": 0.003962269984185696,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.1.self_attn.o_proj]",
+        "score": 0.055762436240911484,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.2.self_attn.o_proj]",
+        "score": 0.07027541846036911,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.0.self_attn.o_proj]",
+        "score": 0.07677465677261353,
+        "regime": "ADDITION"
+      }
+    ],
+    [
+      {
+        "label": "addition[model.layers.2.mlp.down_proj]",
+        "score": 0.003458526451140642,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.0.mlp.down_proj]",
+        "score": 0.003950243815779686,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.1.self_attn.o_proj]",
+        "score": 0.05575478449463844,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.2.self_attn.o_proj]",
+        "score": 0.0703435093164444,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.0.self_attn.o_proj]",
+        "score": 0.07662579417228699,
+        "regime": "ADDITION"
+      }
+    ],
+    [
+      {
+        "label": "addition[model.layers.0.mlp.down_proj]",
+        "score": 0.003949333913624287,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.1.self_attn.o_proj]",
+        "score": 0.055511265993118286,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.2.self_attn.o_proj]",
+        "score": 0.07053567469120026,
+        "regime": "ADDITION"
+      },
+      {
+        "label": "addition[model.layers.0.self_attn.o_proj]",
+        "score": 0.07649585604667664,
+        "regime": "ADDITION"
+      }
+    ]
+  ]
+}

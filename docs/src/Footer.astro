@@ -1,0 +1,9 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { onGitHub } from '../tools/pages.mjs';
+---
+
+<Default />
+<p class="signature">
+  © 2027 <a href="https://github.com/WestboundAI">Westbound AI</a> · <a href={onGitHub('LICENSE')}>License</a> · <a href="mailto:contact@westboundai.org">contact@westboundai.org</a>
+</p>
