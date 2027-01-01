@@ -19,6 +19,7 @@ from torch.nn import Module
 from depth_pruning.graph.dropout import erase_copies, recorded_by_export
 from depth_pruning.graph.export import flatten, guards, parity, patches
 from depth_pruning.graph.graph_builder import GraphBuilder
+from depth_pruning.graph.with_blocks import blocks_to_layers, unpack_outside
 from depth_pruning.utils.example_run import restore_point, state_devices
 
 logger = logging.getLogger(__name__)
@@ -194,6 +195,7 @@ class DynamoGraphBuilder(GraphBuilder):
                     program = torch.export.export(model_to_export, args, kwargs=keywords, **kwargs)
                 erase_copies(program)
                 patches.erase_metadata_checks(program)
+                unpack_outside(program)
                 return program
             finally:
                 # Exported constants can alias the model's buffers. Restore
@@ -241,6 +243,7 @@ class DynamoGraphBuilder(GraphBuilder):
                 strip_prefix=strip_prefix,
                 leaf_types=self._leaf_types,
             )
+            blocks_to_layers(flat_gm, self.traced_home[0])
             patches.remap_aten_merge_targets(flat_gm.graph)
             guards.preserve_input_constraints(flat_gm, ep)
         except Exception as exc:

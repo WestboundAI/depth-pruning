@@ -34,6 +34,7 @@ from depth_pruning.graph.ops import (
     target_name,
     tensor_shape,
 )
+from depth_pruning.graph.with_blocks import WithBlock
 
 
 class NodeKind(Enum):
@@ -50,7 +51,7 @@ class NodeKind(Enum):
     """
 
     INLINED_COUPLED_SCOPE = auto()
-    """``call_function`` inside an inlined coupled module's scope.
+    """``call_function`` or ``with`` block inside an inlined coupled module's scope.
 
     ``torch.export`` flattens modules such as ``Qwen3RMSNorm`` into
     aten ops; the original module's FQN is preserved in each node's
@@ -229,6 +230,8 @@ class ChainClassifier:
                 return NodeKind.BOUNDARY
             if self._type_in(target, (nn.Identity,)):
                 return NodeKind.IDENTITY
+            if self._type_in(target, (WithBlock,)) and self.is_coupled_fqn(innermost_stack_fqn(node)):
+                return NodeKind.INLINED_COUPLED_SCOPE
             return NodeKind.EXTERNAL
 
         if op == "call_function":

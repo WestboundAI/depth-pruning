@@ -65,6 +65,7 @@ LEVELS = {
     "graph.merge_handlers": 1,
     "graph.cat_ancestors": 1,
     "graph.fx_grouping": 1,
+    "graph.with_blocks": 1,
     "errors": 0,
     "_types": 0,
     "custom_pruners": 0,

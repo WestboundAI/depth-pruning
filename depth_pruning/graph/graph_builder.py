@@ -48,6 +48,7 @@ from depth_pruning.graph.ops import (
     tensor_shape,
 )
 from depth_pruning.graph.taps import tap_nodes
+from depth_pruning.graph.with_blocks import WithBlock
 from depth_pruning.utils.example_run import (
     example_call, example_run, home, interpret_example, restore_point, state_devices, train_modes_kept,
 )
@@ -160,7 +161,7 @@ def statements_to_results(gm: GraphModule) -> None:
     changed = False
     for node in order:
         effects = call_effects(node, gm)
-        if len(effects.writes) == 1 and effects.aliases == effects.writes:  # it returns what it wrote
+        if len(effects.writes) == 1 and effects.aliases == effects.writes and not effects.one_each:  # it returns these
             [written] = effects.writes
             changed |= bool(written.replace_all_uses_with(node, delete_user_cb=lambda user: order[user] > order[node]))
     if changed:
@@ -582,14 +583,14 @@ class GraphBuilder:
             restore()
 
     def _trace_forward(self, concrete_args: dict[str, None] | None = None) -> Graph:
-        """The symbolic trace of ``forward``.
+        """The symbolic trace of ``forward``, in which dropout and the blocks of an exported model stay one call each.
 
         A graph module names the class of its tracer, and a saved one needs
-        that class to load. So the rule for dropout goes on a plain ``Tracer``.
+        that class to load. So these rules go on a plain ``Tracer``.
         """
-        tracer = Tracer()
+        tracer, whole = Tracer(), (*self._dropout_types, WithBlock)
         is_leaf = tracer.is_leaf_module
-        tracer.is_leaf_module = lambda module, name: type(module) in self._dropout_types or is_leaf(module, name)
+        tracer.is_leaf_module = lambda module, name: type(module) in whole or is_leaf(module, name)
         return tracer.trace(self.model, concrete_args)
 
     def normalize_traced_graph(self, gm: GraphModule) -> None:

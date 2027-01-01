@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import io
+from contextlib import nullcontext
 
 import pytest
 import torch
@@ -17,7 +18,7 @@ from torch.fx.node import map_aggregate
 from torch.testing import assert_close
 
 import depth_pruning as dp
-from tests.helpers.pruners import BUILDERS
+from tests.helpers.pruners import BUILDERS, additions
 from tests.helpers.qwen import tiny_language_model
 
 GPU = torch.accelerator.current_accelerator() if torch.accelerator.is_available() else None
@@ -73,7 +74,7 @@ def gradients(net, where=torch.device("cpu")) -> dict[str, torch.Tensor]:
 
 
 def devices_named(net: nn.Module) -> set[torch.device]:
-    """Every device that a call of *net* names, also in its branches."""
+    """Every device that a call of *net* names, also in its ``with`` blocks and branches."""
     found: set[torch.device] = set()
     for graph in (module.graph for module in net.modules() if isinstance(module, GraphModule)):
         for node in graph.nodes:
@@ -207,3 +208,176 @@ def test_a_conversion_takes_what_autocast_gives_it(step, builder):
         assert_close(net(Y).float(), model(Y).float(), rtol=0, atol=5e-3)
         expected = gradients(model)
         assert_close(gradients(net), expected, rtol=0.05, atol=0.05)
+
+
+# The ``with`` blocks of a model ----------------------------------------------
+
+def without_gradients(m, h):
+    with torch.no_grad():
+        return m.f(h) * torch.arange(8, device=h.device)
+
+
+def two_results(m, h):
+    with torch.no_grad():
+        a, b = m.f(h), m.g(h)
+    return a * b
+
+
+def no_layer_inside(m, h):
+    with torch.no_grad():
+        scale = h.abs().mean(-1, keepdim=True)
+    return m.f(h) * scale
+
+
+def gradients_on_again(m, h):
+    with torch.no_grad():
+        a = m.f(h)
+        with torch.enable_grad():
+            return a * m.g(h)
+
+
+def full_precision(m, h):
+    with torch.autocast(h.device.type, enabled=False):
+        return m.f(h.float())
+
+
+def half_precision(m, h):
+    with torch.autocast(h.device.type, torch.bfloat16):
+        y = m.f(h)
+    return y.float()
+
+
+def both(m, h):
+    with torch.no_grad():
+        return full_precision(m, h) * m.g(h)
+
+
+BLOCKS = pytest.mark.parametrize("step", [without_gradients, two_results, no_layer_inside, gradients_on_again,
+                                          full_precision, half_precision, both],
+                                 ids=lambda step: step.__name__)
+
+
+@BLOCKS
+def test_a_with_block_works_as_in_the_model(step):
+    """Also after the graph was saved and loaded, which compiles its code again."""
+    model = Net(step)
+    net = traced(model)
+    for graph in (net, saved_and_loaded(net)):
+        assert_close(graph(Y), model(Y), rtol=0, atol=0)
+        assert_close(gradients(graph), gradients(model), rtol=0, atol=0)
+        with autocast():
+            assert_close(graph(Y), model(Y), rtol=0, atol=0)
+
+
+@ELSEWHERE
+@BLOCKS
+def test_a_with_block_works_where_the_model_moved(step, where):
+    model = Net(step)
+    net = traced(model).to(where)
+    assert not devices_named(net)
+    there = net(Y.to(where))
+    assert there.device.type == where.type
+    if where.type != "meta":
+        model = model.to(where)
+        assert_close(there, model(Y.to(where)))
+        assert gradients(net, where).keys() == gradients(model, where).keys()
+        with autocast(where):
+            assert_close(net(Y.to(where)), model(Y.to(where)), rtol=0, atol=1e-6)
+
+
+@BLOCKS
+@pytest.mark.parametrize("prepare, builder", [(saved_and_loaded, dp.GraphBuilder), (lambda net: net, dp.GraphBuilder),
+                                              (lambda net: net, dp.DynamoGraphBuilder)],
+                         ids=["loaded-fx", "fx", "dynamo"])
+def test_a_graph_that_is_traced_again_keeps_its_blocks(step, prepare, builder):
+    """A new export calls its blocks by names that the graph already has for those of the first."""
+    model = Net(step)
+    again = traced(prepare(traced(model)), builder=builder)
+    assert_close(again(Y), model(Y))
+    assert gradients(again).keys() == gradients(model).keys()
+    with autocast():
+        assert_close(again(Y), model(Y), rtol=0, atol=0)
+
+
+def test_torch_compile_takes_a_block_as_a_part_of_the_graph():
+    """With ``fullgraph=True`` it would raise an error where it has to leave the graph."""
+    net = traced(Net(both))
+    compiled = torch.compile(net, backend="eager", fullgraph=True)
+    assert_close(compiled(Y), net(Y), rtol=0, atol=0)
+    with autocast():
+        assert_close(compiled(Y), net(Y), rtol=0, atol=0)
+
+
+def test_a_call_that_fails_in_a_block_leaves_gradients_and_autocast_as_they_were():
+    net = traced(Net(both))
+    net.f.weight = nn.Parameter(torch.ones(8, 7))
+    with pytest.raises(RuntimeError):
+        net(Y)
+    assert torch.is_grad_enabled() and not torch.is_autocast_enabled("cpu")
+
+
+def test_a_model_can_be_exported_twice_and_stays_as_it_was():
+    """The steps of a block are a graph that the model itself does not have."""
+    model = Net(two_results).eval()
+    before = {name: {*vars(module), *dict(module.named_children())} for name, module in model.named_modules()}
+    first, second = (dp.DepthPruner(model, X, graph_builder_cls=dp.DynamoGraphBuilder).model for _ in range(2))
+    assert {name: {*vars(module), *dict(module.named_children())} for name, module in model.named_modules()} == before
+    assert_close(first(Y), model(Y))
+    assert_close(second(Y), model(Y))
+
+
+class ByName(dp.DepthImportance):
+    """Ranks the groups by their labels, so a ranking reads no numbers."""
+
+    supports_addition_groups = supports_addition_width = True
+
+    def score_group(self, group):
+        return float(sum(group.label.encode()))
+
+
+# What a block does to the tensors that it reads ---------------------------------
+
+def writes_the_branch(m, h, block):
+    y = m.f(h)
+    with block:
+        y.mul_(2)
+    return y
+
+
+def writes_the_skip(m, h, block):
+    y = m.f(h)
+    with block:
+        h.mul_(2)
+    return y
+
+
+def hands_out_a_view(m, h, block):
+    """The branch ends in a write to ``h`` through the view that the block returned."""
+    with block:
+        view = h.view(-1, 2, 4)
+    y = m.f(h)
+    view.mul_(3)
+    return y
+
+
+def has_its_own_result(m, h, block):
+    with block:
+        scale = h.sigmoid()
+    return m.f(h) * scale
+
+
+@pytest.mark.parametrize("step", [writes_the_branch, writes_the_skip, hands_out_a_view, has_its_own_result],
+                         ids=lambda step: step.__name__)
+def test_an_addition_reads_a_block_as_the_steps_in_it(step):
+    """With and without the block, the same additions are found, and their removal leaves the same model."""
+    runs = []
+    for block in (nullcontext, lambda: torch.autocast("cpu", enabled=False)):
+        model = Net(lambda m, h: step(m, h, block())).eval()
+        pruner = dp.DepthPruner(model, X, graph_builder_cls=dp.DynamoGraphBuilder, excluded={"stem", "head"},
+                                depth_importance=ByName())
+        found = additions(pruner)
+        for group in found:
+            group.prune()
+        runs.append(([group.label for group in found], len(pruner.addition_diagnostics), pruner.model(Y)))
+    assert runs[0][:2] == runs[1][:2]
+    assert_close(runs[0][2], runs[1][2])
