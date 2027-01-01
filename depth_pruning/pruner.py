@@ -402,7 +402,7 @@ class DepthPruner:
         """Run the edited graph on the example, and leave no trace of the run."""
         self._graph_builder.refresh_code()
         self._fx_graph.graph.lint()
-        call = example_call(self.example_inputs, self.example_kwargs)
+        call = self._graph_builder.moved(example_call(self.example_inputs, self.example_kwargs))
         with example_run(self.model, call) as (args, kwargs), torch.no_grad():
             self.model(*args, **kwargs)
 

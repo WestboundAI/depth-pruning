@@ -99,7 +99,8 @@ def addition_context(pruner):
         state.proved_in = state.call
         return cached[1]
     state.invalidate_analysis()
-    ctx = GraphContext(model, policy, generation=state.analysis_generation, **options)
+    ctx = GraphContext(model, policy, generation=state.analysis_generation,
+                       traced_on=pruner._graph_builder.traced_home[0], **options)
     # Initial export analysis can record evidence in node metadata, which
     # the signature reads; nothing else in a build changes it.
     if ctx.recorded_evidence:

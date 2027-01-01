@@ -16,9 +16,12 @@ from torch import nn
 from torch.fx import GraphModule
 from torch.fx.node import map_aggregate
 from torch.testing import assert_close
+from torch.utils._pytree import tree_leaves, tree_map_only
 
 import depth_pruning as dp
-from tests.helpers.pruners import BUILDERS, additions
+from tests.helpers.fixtures import FIXTURES
+from tests.helpers.models import AdditionChain
+from tests.helpers.pruners import BUILDERS, additions, make_width_pruner
 from tests.helpers.qwen import tiny_language_model
 
 GPU = torch.accelerator.current_accelerator() if torch.accelerator.is_available() else None
@@ -371,6 +374,8 @@ def test_a_model_can_be_exported_twice_and_stays_as_it_was():
     assert_close(second(Y), model(Y))
 
 
+# Pruning goes on --------------------------------------------------------------
+
 class ByName(dp.DepthImportance):
     """Ranks the groups by their labels, so a ranking reads no numbers."""
 
@@ -378,6 +383,115 @@ class ByName(dp.DepthImportance):
 
     def score_group(self, group):
         return float(sum(group.label.encode()))
+
+
+class Folded(AdditionChain):
+    """Calls that could move channels stand between the additions, so each removal is tried on random numbers first."""
+
+    def forward(self, x):
+        h = self.stem(x)
+        for f, g in zip(self.f, self.g):
+            h = (f(h) + g(h)).unsqueeze(-1).squeeze(-1)
+        return self.tail(h)
+
+
+def shapes(net: nn.Module) -> dict[str, tuple[int, ...]]:
+    return {name: tuple(weight.shape) for name, weight in net.named_parameters()}
+
+
+@ELSEWHERE
+@BUILDERS
+@pytest.mark.parametrize("when", ["before the ranking", "before the step", "after the step"])
+def test_a_model_is_pruned_where_it_moved_as_where_it_was(when, builder, where):
+    """Each addition of the chain changes the width, so a removal cuts channels and runs the example."""
+    torch.manual_seed(0)
+    model, runs = Folded(), []
+    for device in (torch.device("cpu"), where):
+        pruner = make_width_pruner(copy.deepcopy(model), X, graph_builder_cls=builder, excluded={"stem", "tail"},
+                                   depth_importance=ByName())
+        rankings = []
+        for _ in range(2):
+            if when == "before the ranking":
+                pruner.model.to(device)
+            ranked = pruner.get_pruning_groups()
+            rankings.append([(item.group.label, item.group.unsupported_reason) for item in ranked])
+            if when == "before the step":
+                pruner.model.to(device)
+            pruner.step(groups=ranked)
+            pruner.model.to(device)
+        assert pruner.model(Y.to(device)).device.type == device.type
+        runs.append((rankings, shapes(pruner.model)))
+    assert runs[0] == runs[1]
+    assert runs[0][1] != shapes(model)
+
+
+@needs_gpu
+@pytest.mark.parametrize("name", ["resnet18", "qwen3-activation-additions", "chain-aligned-additions-activation"])
+def test_the_scores_on_the_gpu_are_those_on_the_cpu(name):
+    """The model moves after its first calibration, and is calibrated on the GPU from then on."""
+    runs = []
+    for device in (torch.device("cpu"), GPU):
+        setup, scores = FIXTURES[name](), []
+        pruner, calibrate = setup.pruner, setup.pruner.calibrate
+
+        def anywhere(model):
+            """*model* with its inputs taken to it, and its outputs back to the CPU."""
+            def call(*args):
+                home = next(model.parameters()).device
+                out = model(*tree_map_only(torch.Tensor, lambda t: t.to(home), args))
+                return tree_map_only(torch.Tensor, lambda t: t.cpu(), out)
+            call.get_submodule = model.get_submodule
+            return call
+
+        pruner.calibrate = lambda forward_fn: calibrate(lambda model: forward_fn(anywhere(model)))
+        for number in range(2):
+            if setup.calibrate is not None:
+                setup.calibrate(pruner)
+            if number == 0:
+                pruner.model.to(device)
+            ranked = pruner.get_pruning_groups()
+            scores.append({item.group.label: torch.tensor(float(item.importance)) for item in ranked})
+            pruner.step(groups=ranked)
+        with torch.no_grad():
+            out = [leaf for leaf in tree_leaves(setup.run(anywhere(pruner.model))) if isinstance(leaf, torch.Tensor)]
+        runs.append((scores, shapes(pruner.model), out))
+    (scores, kept, out), (scores_there, kept_there, out_there) = runs
+    assert [list(ranked) for ranked in scores_there] == [list(ranked) for ranked in scores]
+    assert kept_there == kept
+    assert_close(scores_there, scores, rtol=1e-4, atol=1e-6)
+    assert_close(out_there, out, rtol=1e-4, atol=1e-4)
+
+
+def test_an_addition_that_rests_on_the_word_of_the_export_outlives_a_move():
+    """No rule gives the shape of a cumulative sum, so the analysis believes the export, which names the CPU."""
+    class Running(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.stem, self.head = nn.Linear(6, 8), nn.Linear(8, 3)
+            self.f = nn.ModuleList(nn.Linear(8, 8) for _ in range(3))
+
+        def forward(self, x):
+            h = self.stem(x)
+            for f in self.f:
+                h = h + f(h).cumsum(-1)
+            return self.head(h)
+
+    def labels(pruner):
+        return {group.label for group in additions(pruner)}
+
+    def pruner():
+        return dp.DepthPruner(Running().eval(), X, graph_builder_cls=dp.DynamoGraphBuilder, excluded={"stem", "head"},
+                              depth_importance=ByName())
+
+    moved_first, edited_first = pruner(), pruner()
+    found = labels(edited_first)
+    assert len(found) == 3
+    moved_first.model.to("meta")
+    assert labels(moved_first) == found
+    for each in (moved_first, edited_first):
+        each.step()
+    edited_first.model.to("meta")
+    assert labels(moved_first) == labels(edited_first) and len(labels(moved_first)) == 2
 
 
 # What a block does to the tensors that it reads ---------------------------------

@@ -19,7 +19,7 @@ from depth_pruning.graph.chain_walk import innermost_stack_fqn
 from depth_pruning.graph.ops import (
     ADDITION_NAMES, CHANNEL_PRESERVING_NAMES, data_inputs, is_shape_query, target_name,
 )
-from depth_pruning.utils.example_run import example_call
+from depth_pruning.utils.example_run import example_call, home
 from depth_pruning.utils.filters import matches_excluded_keyword
 from .adapters import builtin_operation, held_tensors, infer_contract, infer_from_options, operation_effects
 from .spec import ChannelAlignment, TensorContract, promote_dtypes
@@ -120,15 +120,29 @@ def analysis_signature(model, policy, *, version=0, classifier=None,
             None if provenance is None else tuple((n, id(m)) for n, m in provenance.modules.items()))
 
 
+def _renamed(value, old, new):
+    """*value*, a contract, a device or a tuple of them, with the device *new* for *old*."""
+    if old == new:
+        return value
+    if isinstance(value, TensorContract):
+        return replace(value, device=new) if value.device == old else value
+    if isinstance(value, tuple):
+        return tuple(_renamed(each, old, new) for each in value)
+    return new if isinstance(value, torch.device) and value == old else value
+
+
 class GraphContext:
     """Shared facts about one FX graph for addition discovery and validation.
 
     Track tensor shapes, types, storage aliases and module ownership.
     A graph or policy change invalidates this analysis.
+
+    *traced_on* is the device of the model while it was traced, which the
+    records of an export name. The model may have moved since then.
     """
     def __init__(self, model, policy, *, version=0, classifier=None,
                  example_inputs=None, example_kwargs=None, provenance=None, excluded_keywords=(), excluded_modules=(), norm_types=(),
-                 generation=0):
+                 generation=0, traced_on=None):
         self.model, self.policy, self.version = model, policy, version
         self.generation = generation
         self.classifier = classifier
@@ -143,6 +157,8 @@ class GraphContext:
         self.constraints = {}
         self.type_constraints = {}
         self.exported = any(str(n.target).startswith('_depth_pruning_input_constraints') for n in model.graph.nodes)
+        self._here, _ = home(model, (example_inputs, example_kwargs))
+        self._traced_on = traced_on or self._here
         self._index_graph(model.graph)
         evidence = []
         args, kwargs = example_call(example_inputs, example_kwargs)
@@ -156,7 +172,7 @@ class GraphContext:
                 meta = node.meta.get('val')
                 # Exported placeholders are guarded, unlike an FX calibration example.
                 if self.exported and isinstance(meta, torch.Tensor):
-                    value = self.from_tensor(meta, symbolic=False, provenance='export-input-guard')
+                    value = self._live(self.from_tensor(meta, symbolic=False, provenance='export-input-guard'))
                 elif isinstance(example, torch.Tensor):
                     value = self.from_tensor(example, symbolic=True, prefix=node.name)
             elif node.op == 'get_attr':
@@ -168,7 +184,8 @@ class GraphContext:
             self.values[node] = value
         for node in evidence:
             signature = self.signature(node)
-            node.meta['_addition_export_contract'] = (signature, self.fingerprint(node), self.values[node])
+            node.meta['_addition_export_contract'] = (
+                signature, self.fingerprint(node), self._as_traced(self.values[node]))
         #: Whether this analysis wrote export evidence into node metadata.
         self.recorded_evidence = bool(evidence)
         # Later transforms can constrain dimensions of earlier nodes.
@@ -295,7 +312,7 @@ class GraphContext:
         """
         value = self._by_rule(infer_contract, node)
         if value is None and fresh is not None:
-            value = self.from_meta(node.meta.get('val'))
+            value = self._live(self.from_meta(node.meta.get('val')))
             if value is not None:
                 fresh.append(node)
         if value is None and self.exported:
@@ -322,8 +339,20 @@ class GraphContext:
         signature, fingerprint, value = saved
         current = self.signature(node)
         if (current is not None and signature == current) or fingerprint == self.fingerprint(node):
-            return value
+            return self._live(value)
         return None
+
+    def _as_traced(self, value):
+        """*value*, a contract, a device or a tuple of them, as it is where the model was traced.
+
+        Every record in the graph is written this way, so it holds wherever
+        the model goes.
+        """
+        return _renamed(value, self._here, self._traced_on)
+
+    def _live(self, value):
+        """A recorded *value* as it is where the model is now."""
+        return _renamed(value, self._traced_on, self._here)
 
     def after_width_edit(self, edits, end):
         """This analysis as it will be once *edits* have narrowed their layers, up to node *end*.
@@ -393,10 +422,10 @@ class GraphContext:
         obj = self.attribute(node.target) if node.op in ('get_attr','call_module') else None
         resource = None
         if isinstance(obj, torch.Tensor):
-            resource = (tuple(obj.shape),obj.dtype,obj.device)
+            resource = (tuple(obj.shape),obj.dtype,self._as_traced(obj.device))
         elif isinstance(obj, torch.nn.Module):
             resource = (type(obj),getattr(obj,'code',None),
-                tuple((name,tuple(t.shape),t.dtype,t.device) for name,t in
+                tuple((name,tuple(t.shape),t.dtype,self._as_traced(t.device)) for name,t in
                       list(obj.named_parameters())+list(obj.named_buffers())),
                 tuple((k,v) for k,v in vars(obj).items() if not k.startswith('_')
                       and isinstance(v,(int,float,str,bool,tuple))))
@@ -419,11 +448,12 @@ class GraphContext:
             if isinstance(value, TensorContract):
                 value = self.contract(n)
                 value = replace(value, provenance='signature')
-            return value
+            return self._as_traced(value)
         args = torch.fx.map_arg(node.args, operand)
         kwargs = torch.fx.map_arg(dict(node.kwargs), operand)
         module = self.module(node.target) if node.op == 'call_module' else None
-        resources = tuple((name,tuple(p.shape),p.dtype,p.device) for name,p in module.named_parameters()) if module else ()
+        resources = tuple((name,tuple(p.shape),p.dtype,self._as_traced(p.device))
+                          for name,p in module.named_parameters()) if module else ()
         return (node.op,node.target,args,kwargs,resources) if valid else None
 
     @staticmethod

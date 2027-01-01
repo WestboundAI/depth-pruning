@@ -50,7 +50,7 @@ from depth_pruning.graph.ops import (
 from depth_pruning.graph.taps import tap_nodes
 from depth_pruning.graph.with_blocks import WithBlock
 from depth_pruning.utils.example_run import (
-    example_call, example_run, home, interpret_example, restore_point, state_devices, train_modes_kept,
+    example_call, example_run, home, interpret_example, moved_along, restore_point, state_devices, train_modes_kept,
 )
 
 if TYPE_CHECKING:
@@ -484,6 +484,10 @@ class GraphBuilder:
         self.name_to_module: dict[str, Module] = {}
         self.model_modules: set[Module] = set()
 
+    def moved(self, inputs: Any) -> Any:
+        """*inputs* that were given for the trace, as the traced model takes them on the device where it is now."""
+        return moved_along(inputs, self.traced_home, home(self.fx_graph or self.model, inputs))
+
     # Dependency-graph building
 
     @property
@@ -503,13 +507,13 @@ class GraphBuilder:
             fx = self.fx_graph
             if fx is not None:
                 if self._layer_reads is None or self._layer_reads[0] != self.version:
-                    self._layer_reads = (self.version, find_layer_reads(fx, self.example_call))
+                    self._layer_reads = (self.version, find_layer_reads(fx, self.moved(self.example_call)))
                 traced, forward = attach_layer_reads(fx, self._layer_reads[1]), self._dep_graph_args["forward_fn"]
                 dep_args = {**self._dep_graph_args, "model": fx,
                             "forward_fn": lambda _model, inputs: forward(traced, inputs)}
             else:
                 dep_args = self._dep_graph_args
-            model, inputs = dep_args["model"], dep_args["example_inputs"]
+            model, inputs = dep_args["model"], self.moved(dep_args["example_inputs"])
             with example_run(model, inputs) as copied:
                 self._dep_graph = trace_dependency_graph(**{**dep_args, "example_inputs": copied})
         return self._dep_graph
@@ -705,7 +709,8 @@ class GraphBuilder:
         return self._example_tensors[1]
 
     def _run_example(self) -> None:
-        self._example_tensors = (self.version, self.rollbacks), _record_example(self.fx_graph, self.example_call)
+        call = self.moved(self.example_call)
+        self._example_tensors = (self.version, self.rollbacks), _record_example(self.fx_graph, call)
 
     def refresh_code(self) -> None:
         """Recompile the model if a graph patch left its code stale.
