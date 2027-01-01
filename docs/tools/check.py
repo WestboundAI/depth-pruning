@@ -4,7 +4,8 @@
 
 Use the same ``BASE`` as the build. Check links to this repository against
 tracked paths and Markdown headings. When the site URL is configured, also
-check links from the README to the site. Skip external network requests.
+check links from the README and CONTRIBUTING.md to the site. Skip external
+network requests.
 """
 from __future__ import annotations
 
@@ -66,7 +67,7 @@ def check(dist: Path, base: str, root: Path, tracked: set[str]) -> tuple[str, li
         file = re.fullmatch(rf"{re.escape(repository)}/(?:blob|tree)/[^/]+/(.+)", address)
         path = address.removeprefix(site)
         if file:
-            if file[1] not in tracked:
+            if file[1].rstrip("/") not in tracked:
                 return "is no file of the repository"
             anchors = headings(root / file[1]) if anchor else ()
         elif not address.startswith(f"{site}/"):
@@ -78,10 +79,11 @@ def check(dist: Path, base: str, root: Path, tracked: set[str]) -> tuple[str, li
             return None if served else "leads nowhere"
         return "names no heading of its page" if anchor and anchor not in anchors else None
 
-    readme = re.sub(r"<!--.*?-->", "", (root / "README.md").read_text(encoding="utf-8"), flags=re.DOTALL)
     links = [(address, urljoin(site + address, url)) for address, page in pages.items() for url in page.urls]
-    links += [("README.md", urljoin(f"{repository}/blob/main/README.md", url))
-              for url in Page(readme).urls + re.findall(r"\]\(([^)\s]+)\)", readme)]
+    for name in ("README.md", "CONTRIBUTING.md"):
+        text = re.sub(r"<!--.*?-->", "", (root / name).read_text(encoding="utf-8"), flags=re.DOTALL)
+        links += [(name, urljoin(f"{repository}/blob/main/{name}", url))
+                  for url in Page(text).urls + re.findall(r"\]\(([^)\s]+)\)", text)]
     menu = {urljoin(base, url) for url in pages[base].menu}
     found = [f"{address} is not in the menu" for address in pages if address not in menu | {f"{base}404.html"}]
     found += [f"{at}: {url} {problem(url)}" for at, url in dict.fromkeys(links) if problem(url)]

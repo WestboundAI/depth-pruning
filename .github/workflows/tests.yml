@@ -110,7 +110,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ASTRO_TELEMETRY_DISABLED: "1"
-      DOCS_SITE: https://docs.example.org
     defaults:
       run:
         working-directory: docs
@@ -124,8 +123,10 @@ jobs:
       - run: npm ci
       - name: Build and check the website, at an address of its own and under a path
         run: |
-          for base in / /depth-pruning/; do
+          try() {
             rm -rf dist .astro node_modules/.astro  # Astro keeps the links of the last build
-            BASE="$base" npm run build
-            BASE="$base" npm run check
-          done
+            DOCS_SITE="$1" BASE="$2" npm run build
+            BASE="$2" npm run check
+          }
+          try https://depth-pruning.westboundai.org /  # checks the README's links to the website too
+          try https://docs.example.org /depth-pruning/

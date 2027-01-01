@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.urls]
-Documentation = "https://westboundai.github.io/depth-pruning/"  # GitHub sends this on to the site's own domain, if it has one
+Documentation = "https://depth-pruning.westboundai.org/"
 Repository = "https://github.com/WestboundAI/depth-pruning"
 Issues = "https://github.com/WestboundAI/depth-pruning/issues"
 Releases = "https://github.com/WestboundAI/depth-pruning/releases"

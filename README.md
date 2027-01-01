@@ -9,11 +9,11 @@
 
 **Depth Pruning** is a unified toolkit that automatically identifies and removes the least important layers, blocks, and residual branches in vision, language, and speech models.
 
-**[Quick start](docs/src/content/docs/get-started/quick-start.md)** · [Prune your model](#what-you-can-prune) · [Benchmarks](docs/src/content/docs/benchmarks/index.md) · [Reference](docs/src/content/docs/reference/depth-pruner.md)
+**[Documentation](https://depth-pruning.westboundai.org/)** · [Quick start](https://depth-pruning.westboundai.org/get-started/quick-start/) · [Prune your model](#what-you-can-prune) · [Benchmarks](https://depth-pruning.westboundai.org/benchmarks/) · [Reference](https://depth-pruning.westboundai.org/reference/depth-pruner/)
 
 ## What it does
 
-Given a model and an example input, `DepthPruner` finds groups of layers it can remove together. Each call to `pruner.step()` ranks the groups, removes the lowest-scoring one and reconnects the remaining layers. [How it works](docs/src/content/docs/get-started/how-it-works.md)
+Given a model and an example input, `DepthPruner` finds groups of layers it can remove together. Each call to `pruner.step()` ranks the groups, removes the lowest-scoring one and reconnects the remaining layers. [How it works](https://depth-pruning.westboundai.org/get-started/how-it-works/)
 
 [![Depth Pruning traces five blocks, ranks 15 candidates, removes a transform group in block 3, and reconnects two projections after trimming their inputs from 6 channels to 4.](assets/pipeline/overview.gif)](assets/pipeline/overview.gif)
 
@@ -60,11 +60,11 @@ print(f"{before:,} -> {get_param_count(pruner.model):,} parameters")
 3,394 -> 2,322 parameters
 ```
 
-Use `pruner.model` for the next step. On a trained model, use your task loss or [choose another scorer](docs/src/content/docs/guides/choose-a-score.md).
+Use `pruner.model` for the next step. On a trained model, use your task loss or [choose another scorer](https://depth-pruning.westboundai.org/guides/choose-a-score/).
 
 </details>
 
-Follow the [quick start](docs/src/content/docs/get-started/quick-start.md) to inspect the ranking, fine-tune the smaller model and save it.
+Follow the [quick start](https://depth-pruning.westboundai.org/get-started/quick-start/) to inspect the ranking, fine-tune the smaller model and save it.
 
 ## Why Depth Pruning
 
@@ -78,27 +78,27 @@ Follow the [quick start](docs/src/content/docs/get-started/quick-start.md) to in
 
 | Task | Models |
 |---|---|
-| [Classification](examples/cnns/README.md) | VGG, ResNet, MobileNet V2 and V3, EfficientNet, Inception V3, DenseNet, ShuffleNet V2, ConvNeXt |
-| [Detection](examples/Yolov/README.md) | YOLOv5u, YOLOv8, YOLO11, YOLO26 |
-| [Language](examples/llms/README.md) | Qwen2.5, Qwen3, Qwen3.5, Llama 3.2 |
-| [Speech](examples/speech_models/README.md) | Whisper, Wav2Vec2, SpeechT5, Qwen2.5-Omni Thinker |
+| [Classification](https://depth-pruning.westboundai.org/prune-your-model/classifiers/) | VGG, ResNet, MobileNet V2 and V3, EfficientNet, Inception V3, DenseNet, ShuffleNet V2, ConvNeXt |
+| [Detection](https://depth-pruning.westboundai.org/prune-your-model/detectors/) | YOLOv5u, YOLOv8, YOLO11, YOLO26 |
+| [Language](https://depth-pruning.westboundai.org/prune-your-model/language-models/) | Qwen2.5, Qwen3, Qwen3.5, Llama 3.2 |
+| [Speech](https://depth-pruning.westboundai.org/prune-your-model/speech-models/) | Whisper, Wav2Vec2, SpeechT5, Qwen2.5-Omni Thinker |
 
-Each guide has one short example and says which checkpoints were run. For anything else, see [Your own model](docs/src/content/docs/prune-your-model/your-own-model.md).
+Each guide has one short example and says which checkpoints were run. For anything else, see [Your own model](https://depth-pruning.westboundai.org/prune-your-model/your-own-model/).
 
 ## Results
 
-**[Explore the benchmarks](docs/src/content/docs/benchmarks/index.md)** across 15 pretrained models and 9 importance scores.
+**[Explore the benchmarks](https://depth-pruning.westboundai.org/benchmarks/)** across 15 pretrained models and 9 importance scores.
 
 We evaluated each model **immediately after pruning, before fine-tuning**, to isolate the effect of each removal.
 
-- **How should you rank candidates?** Averaged across the sizes tested, trial removal per parameter ranked first or tied for first on [13 of the 15 models](docs/src/content/docs/benchmarks/importance-methods.md#at-a-glance). Average runtime was 3 to 12 times that of activation Taylor, depending on the category.
-- **What should you remove?** In [207 of 221 comparisons](docs/src/content/docs/benchmarks/whole-branches-vs-parts.md#1-one-removal-at-a-time) across two Qwen models and ResNet-18, models performed better after losing a whole [addition group](docs/src/content/docs/get-started/how-it-works.md#kinds-of-groups) than after losing just a transform or custom group inside it.
+- **How should you rank candidates?** Averaged across the sizes tested, trial removal per parameter ranked first or tied for first on [13 of the 15 models](https://depth-pruning.westboundai.org/benchmarks/importance-methods/#at-a-glance). Average runtime was 3 to 12 times that of activation Taylor, depending on the category.
+- **What should you remove?** In [207 of 221 comparisons](https://depth-pruning.westboundai.org/benchmarks/whole-branches-vs-parts/#1-one-removal-at-a-time) across two Qwen models and ResNet-18, models performed better after losing a whole [addition group](https://depth-pruning.westboundai.org/get-started/how-it-works/#kinds-of-groups) than after losing just a transform or custom group inside it.
 
-[Reproduce the benchmarks](docs/src/content/docs/benchmarks/run.md)
+[Reproduce the benchmarks](https://depth-pruning.westboundai.org/benchmarks/run/)
 
 ## Roadmap
 
-You can already [fine-tune and save](docs/src/content/docs/guides/fine-tune-and-save.md) pruned models with PyTorch. Here’s what we plan to add next.
+You can already [fine-tune and save](https://depth-pruning.westboundai.org/guides/fine-tune-and-save/) pruned models with PyTorch. Here’s what we plan to add next.
 
 1. **Fine-tuning** — Training scripts for classifiers and detectors, with benchmark results after fine-tuning.
 2. **Hugging Face integration** — Save and reload pruned language models as Hugging Face checkpoints. On selected architectures, fine-tune with `Trainer`, call `generate()` and serve with vLLM.
@@ -108,13 +108,13 @@ You can already [fine-tune and save](docs/src/content/docs/guides/fine-tune-and-
 
 ## FAQ
 
-**Do I need to fine-tune?** Yes. Pruning costs accuracy, so train the smaller model for a while afterwards. How much comes back depends on the model and on how much you removed. [Fine-tune and save](docs/src/content/docs/guides/fine-tune-and-save.md)
+**Do I need to fine-tune?** Yes. Pruning costs accuracy, so train the smaller model for a while afterwards. How much comes back depends on the model and on how much you removed. [Fine-tune and save](https://depth-pruning.westboundai.org/guides/fine-tune-and-save/)
 
-**Which score should I use?** Trial removal if you can measure your metric once for each group, else activation Taylor. [Choose a score](docs/src/content/docs/guides/choose-a-score.md)
+**Which score should I use?** Trial removal if you can measure your metric once for each group, else activation Taylor. [Choose a score](https://depth-pruning.westboundai.org/guides/choose-a-score/)
 
-**Does it work with my model?** [List the candidate groups](docs/src/content/docs/prune-your-model/your-own-model.md#3-look-at-the-groups) before choosing a score. A model can be traceable yet have nothing to prune, as with a single LSTM and an excluded output layer.
+**Does it work with my model?** [List the candidate groups](https://depth-pruning.westboundai.org/prune-your-model/your-own-model/#3-look-at-the-groups) before choosing a score. A model can be traceable yet have nothing to prune, as with a single LSTM and an excluded output layer.
 
-**How much can I remove?** Set a quality target and measure after each step. To keep the last acceptable model, save a copy with `copy.deepcopy(pruner.model)` before each removal. In our [ResNet-50 test](docs/src/content/docs/benchmarks/cnns.md), the first removal cut 17% of the parameters. Top-1 accuracy went from 82.1% to 77.8% before fine-tuning. Smaller classifiers were more sensitive.
+**How much can I remove?** Set a quality target and measure after each step. To keep the last acceptable model, save a copy with `copy.deepcopy(pruner.model)` before each removal. In our [ResNet-50 test](https://depth-pruning.westboundai.org/benchmarks/cnns/), the first removal cut 17% of the parameters. Top-1 accuracy went from 82.1% to 77.8% before fine-tuning. Smaller classifiers were more sensitive.
 
 **May I use it commercially?** Yes. Apache 2.0 permits commercial use, including in proprietary products. Third-party dependencies and model weights remain subject to their own licenses. [License](#license)
 
