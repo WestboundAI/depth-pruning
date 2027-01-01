@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+from contextlib import nullcontext
 from typing import Any, Callable
 
 import torch
@@ -19,7 +20,7 @@ from torch.nn import Module
 from depth_pruning.graph.dropout import erase_copies, recorded_by_export
 from depth_pruning.graph.export import flatten, guards, parity, patches
 from depth_pruning.graph.graph_builder import GraphBuilder
-from depth_pruning.graph.with_blocks import blocks_to_layers, unpack_outside
+from depth_pruning.graph.with_blocks import autocast_on_paper, blocks_to_layers, unpack_outside
 from depth_pruning.utils.example_run import restore_point, state_devices
 
 logger = logging.getLogger(__name__)
@@ -82,51 +83,60 @@ class DynamoGraphBuilder(GraphBuilder):
         return (self._original_model,)
 
     def try_build_fx_graph(self) -> None:
-        """Accept the flattened graph only if it still calls a transform module and matches the example output."""
+        """Accept the flattened graph only if it still calls a transform module and matches the example output.
+
+        The model finds autocast switched on, but nothing is cast
+        (:func:`~depth_pruning.graph.with_blocks.autocast_on_paper`). So the
+        graph keeps the steps that the model takes out of autocast. A model
+        that gives another output then is traced again without.
+        """
         restore = restore_point(
             self._original_model, state_devices(self._original_model, self.example_call),
         )
+        flat_gm = None
         try:
-            flat_gm, used_wrapper = self._try_export_and_flatten(restore=restore)
-            if flat_gm is None:
-                self.fx_graph = None
-                self.group_builder = None
-                return
-
-            # Before the probe and output check, so both see the final graph.
-            self.normalize_traced_graph(flat_gm)
-
-            if not parity.probe_compatibility(
-                flat_gm, self._original_model, self._transform_types,
-            ):
-                self.trace_failures.append("the exported graph calls no transform module of the model")
-                self.fx_graph = None
-                self.group_builder = None
-                return
-
-            restore()
-            reason = parity.output_mismatch(
-                flat_gm, self._original_model, self._original_model, *self.example_call,
-                self._output_transform if used_wrapper else None,
-            )
-            if reason is not None:
-                logger.warning(
-                    "DynamoGraphBuilder: the flattened graph does not reproduce "
-                    "the model (%s).",
-                    reason,
-                )
-                self.trace_failures.append(f"the exported graph does not reproduce the model ({reason})")
-                self.fx_graph = None
-                self.group_builder = None
-                return
-
-            self.model = flat_gm
-            self.fx_graph = flat_gm
-            self._dep_graph_args.pop("output_transform", None)
-
-            self.group_builder = self._make_group_builder(flat_gm)
+            for on_paper in (True, False):
+                restore()
+                self.trace_failures.clear()
+                flat_gm = self._traced(restore, on_paper)
+                if flat_gm is not None:
+                    break
         finally:
             restore()
+        for failure in self.trace_failures:
+            logger.warning("DynamoGraphBuilder: %s", failure)
+        self.fx_graph = flat_gm
+        self.group_builder = None
+        if flat_gm is not None:
+            self.model = flat_gm
+            self._dep_graph_args.pop("output_transform", None)
+            self.group_builder = self._make_group_builder(flat_gm)
+
+    def _traced(self, restore: Callable[[], None], on_paper: bool) -> GraphModule | None:
+        """The flattened graph, if it can stand in for the model. ``trace_failures`` says why if not."""
+        with autocast_on_paper(*self.traced_home) if on_paper else nullcontext():
+            flat_gm, used_wrapper = self._try_export_and_flatten(restore=restore)
+        if flat_gm is None:
+            return None
+
+        # Before the probe and output check, so both see the final graph.
+        self.normalize_traced_graph(flat_gm)
+
+        if not parity.probe_compatibility(
+            flat_gm, self._original_model, self._transform_types,
+        ):
+            self.trace_failures.append("the exported graph calls no transform module of the model")
+            return None
+
+        restore()
+        reason = parity.output_mismatch(
+            flat_gm, self._original_model, self._original_model, *self.example_call,
+            self._output_transform if used_wrapper else None,
+        )
+        if reason is not None:
+            self.trace_failures.append(f"the exported graph does not reproduce the model ({reason})")
+            return None
+        return flat_gm
 
     def _try_export_and_flatten(
         self, *, restore: Callable[[], None] | None = None,
@@ -208,7 +218,6 @@ class DynamoGraphBuilder(GraphBuilder):
         try:
             ep = export(**export_kwargs)
         except Exception as exc:
-            logger.warning("DynamoGraphBuilder: torch.export failed: %s", exc)
             self.trace_failures.append(f"torch.export: {type(exc).__name__}: {exc}")
             if self._dynamic_shapes is not None:
                 logger.info(
@@ -217,10 +226,6 @@ class DynamoGraphBuilder(GraphBuilder):
                 try:
                     ep = export(strict=False)
                 except Exception as exc2:
-                    logger.warning(
-                        "DynamoGraphBuilder: static-shape retry also failed: %s",
-                        exc2,
-                    )
                     self.trace_failures.append(
                         f"torch.export with static shapes: {type(exc2).__name__}: {exc2}")
                     return None
@@ -232,7 +237,6 @@ class DynamoGraphBuilder(GraphBuilder):
 
             uf = unflatten(ep)
         except Exception as exc:
-            logger.warning("DynamoGraphBuilder: unflatten failed: %s", exc)
             self.trace_failures.append(f"unflatten: {type(exc).__name__}: {exc}")
             return None
 
@@ -247,7 +251,6 @@ class DynamoGraphBuilder(GraphBuilder):
             patches.remap_aten_merge_targets(flat_gm.graph)
             guards.preserve_input_constraints(flat_gm, ep)
         except Exception as exc:
-            logger.warning("DynamoGraphBuilder: flatten failed: %s", exc)
             self.trace_failures.append(f"flatten: {type(exc).__name__}: {exc}")
             return None
 

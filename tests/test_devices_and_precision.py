@@ -210,6 +210,29 @@ def test_a_conversion_takes_what_autocast_gives_it(step, builder):
         assert_close(gradients(net), expected, rtol=0.05, atol=0.05)
 
 
+@FAMILIES
+def test_a_language_model_is_as_precise_under_autocast_as_before(family):
+    """A model computes its rotary positions outside of autocast, because they are coarse in bfloat16.
+
+    The error shows in long texts, and only if attention depends on the
+    positions, hence the larger weights. Without that step in the graph, it
+    was 6 to 17 times as large. Qwen3.5 gets a shorter text, because an
+    export writes its loop over the tokens out.
+    """
+    ids = torch.randint(0, 64, (1, 32 if family == "Qwen3_5" else 512), generator=torch.Generator().manual_seed(0))
+    model = tiny_language_model(family)
+    with torch.no_grad():
+        for weight in model.parameters():
+            weight.mul_(8 if weight.dim() > 1 else 1)
+    net = traced_language_model(model, ids)
+    with torch.no_grad():
+        full = model(ids).logits
+        assert_close(net(ids), full)
+        with autocast():
+            own, ours = ((out.float() - full).abs().max() for out in (model(ids).logits, net(ids)))
+    assert 0 < ours <= 1.5 * own
+
+
 # The ``with`` blocks of a model ----------------------------------------------
 
 def without_gradients(m, h):
@@ -241,6 +264,12 @@ def full_precision(m, h):
         return m.f(h.float())
 
 
+def full_precision_if_asked(m, h):
+    if torch.is_autocast_enabled(h.device.type):
+        return full_precision(m, h)
+    return m.f(h)
+
+
 def half_precision(m, h):
     with torch.autocast(h.device.type, torch.bfloat16):
         y = m.f(h)
@@ -253,7 +282,7 @@ def both(m, h):
 
 
 BLOCKS = pytest.mark.parametrize("step", [without_gradients, two_results, no_layer_inside, gradients_on_again,
-                                          full_precision, half_precision, both],
+                                          full_precision, full_precision_if_asked, half_precision, both],
                                  ids=lambda step: step.__name__)
 
 
@@ -314,6 +343,22 @@ def test_a_call_that_fails_in_a_block_leaves_gradients_and_autocast_as_they_were
     with pytest.raises(RuntimeError):
         net(Y)
     assert torch.is_grad_enabled() and not torch.is_autocast_enabled("cpu")
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_a_trace_leaves_autocast_as_it_was(fails):
+    """An export shows autocast to the model, so that it records what the model does then."""
+    def step(m, h):
+        if fails:
+            raise ValueError("This model cannot be traced.")
+        return full_precision_if_asked(m, h)
+
+    before = torch.is_autocast_enabled("cpu"), torch.get_autocast_dtype("cpu"), torch.is_grad_enabled()
+    try:
+        traced(Net(step))
+    except dp.TracingError:
+        assert fails
+    assert (torch.is_autocast_enabled("cpu"), torch.get_autocast_dtype("cpu"), torch.is_grad_enabled()) == before
 
 
 def test_a_model_can_be_exported_twice_and_stays_as_it_was():
