@@ -371,6 +371,7 @@ REPOSITORY = "https://github.com/someone/something"
 SITE = {
     "docs/tools/pages.mjs": f"export const repository = '{REPOSITORY}';",
     "README.md": '# Start\n<a href="#start">Top</a> <img src="logo.svg"> [Guide](https://docs.example/base/guide/#one)',
+    "CONTRIBUTING.md": "[Guide](https://docs.example/base/guide/) [Start](README.md#start)",
     "logo.svg": "<svg/>",
     "docs/dist/picture.svg": "<svg/>",
     "docs/dist/index.html": '<link rel="canonical" href="https://docs.example/base/">'
@@ -385,6 +386,7 @@ SITE = {
     ("README.md", "#start", "#stop", f"README.md: {REPOSITORY}/blob/main/README.md#stop names no heading of its page"),
     ("README.md", "logo.svg", "old.svg", f"README.md: {REPOSITORY}/blob/main/old.svg is no file of the repository"),
     ("README.md", "guide/#one", "guide/#two", "README.md: https://docs.example/base/guide/#two names no heading of its page"),
+    ("CONTRIBUTING.md", "guide/", "old/", "CONTRIBUTING.md: https://docs.example/base/old/ leads nowhere"),
     ("docs/dist/guide/index.html", "#one", "#two", "/base/guide/: https://docs.example/base/guide/#two names no heading of its page"),
     ("docs/dist/guide/index.html", "../", "../old/", "/base/guide/: https://docs.example/base/old/ leads nowhere"),
     ("docs/dist/guide/index.html", "/base/picture.svg", "/picture.svg", "/base/guide/: https://docs.example/picture.svg leads nowhere"),

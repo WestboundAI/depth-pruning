@@ -32,7 +32,7 @@ Do not copy code from other projects. An adapted file keeps its own license, and
 
 ## Tests
 
-Install the `dev` extra with the [extras for the models you use](docs/src/content/docs/get-started/installation.md#with-the-examples), and run the tests from the repository root. A model family's tests skip when its extra is missing.
+Install the `dev` extra with the [extras for the models you use](https://depth-pruning.westboundai.org/get-started/installation/#with-the-examples), and run the tests from the repository root. A model family's tests skip when its extra is missing.
 
 ```bash
 python -m pip install -e ".[dev]"
