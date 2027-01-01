@@ -56,6 +56,7 @@ LEVELS = {
     "graph.rewrite": 2,
     "graph.dependency": 1,
     "graph.detach": 1,
+    "graph.devices": 1,
     "graph.dropout": 1,
     "graph.ops": 1,
     "graph.taps": 1,

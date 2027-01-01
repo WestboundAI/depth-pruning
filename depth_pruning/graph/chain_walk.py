@@ -27,6 +27,7 @@ from depth_pruning.graph.ops import (
     CONVERSION_METHODS,
     LAYOUT_NAMES,
     MULTIPLICATION_NAMES,
+    data_inputs,
     is_reshape,
     is_structural_passthrough_target,
     splits_axis,
@@ -359,7 +360,7 @@ class ChainClassifier:
         preds: list[Node] = []
         seen: set[int] = set()
         for node in scope:
-            for pred in node.all_input_nodes:
+            for pred in data_inputs(node):
                 if pred in scope:
                     continue
                 if id(pred) in seen:

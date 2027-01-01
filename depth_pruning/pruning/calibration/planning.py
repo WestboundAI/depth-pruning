@@ -34,7 +34,7 @@ from torch_pruning.dependency import Group
 from depth_pruning.graph.chain_walk import innermost_stack_fqn
 from depth_pruning.graph.dependency import governing_unit
 from depth_pruning.graph.merge_handlers import is_merge_target
-from depth_pruning.graph.ops import MULTIPLICATION_TARGETS
+from depth_pruning.graph.ops import MULTIPLICATION_TARGETS, data_inputs
 from depth_pruning.graph.rewrite.branches import readers_of
 from depth_pruning.pruning.regime import PruneRegime
 
@@ -315,7 +315,7 @@ def plan_module_activation_site(pruner, module: Module, kind: str) -> Activation
         if len(terminals) != 1:
             raise ValueError(f"Ambiguous output boundary for inlined module {name!r}")
         return ActivationSite(module, kind, terminals[0].name)
-    inputs = {p for n in scope for p in n.all_input_nodes
+    inputs = {p for n in scope for p in data_inputs(n)
               if p not in scope and p.op != "get_attr"}
     if len(inputs) != 1:
         raise ValueError(f"Ambiguous input boundary for inlined module {name!r}")

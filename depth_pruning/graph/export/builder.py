@@ -92,8 +92,6 @@ class DynamoGraphBuilder(GraphBuilder):
                 self.group_builder = None
                 return
 
-            patches.remap_aten_merge_targets(flat_gm.graph)
-            flat_gm.recompile()
             # Before the probe and output check, so both see the final graph.
             self.normalize_traced_graph(flat_gm)
 
@@ -195,6 +193,7 @@ class DynamoGraphBuilder(GraphBuilder):
                 with recorded_by_export(self._original_model, self._dropout_types):
                     program = torch.export.export(model_to_export, args, kwargs=keywords, **kwargs)
                 erase_copies(program)
+                patches.erase_metadata_checks(program)
                 return program
             finally:
                 # Exported constants can alias the model's buffers. Restore
@@ -242,6 +241,7 @@ class DynamoGraphBuilder(GraphBuilder):
                 strip_prefix=strip_prefix,
                 leaf_types=self._leaf_types,
             )
+            patches.remap_aten_merge_targets(flat_gm.graph)
             guards.preserve_input_constraints(flat_gm, ep)
         except Exception as exc:
             logger.warning("DynamoGraphBuilder: flatten failed: %s", exc)

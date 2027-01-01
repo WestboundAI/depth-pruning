@@ -14,7 +14,8 @@ from depth_pruning._types import is_conv, is_forward_conv, is_linear
 from depth_pruning.graph.chain_walk import NodeKind, innermost_stack_fqn
 from depth_pruning.graph.merge_handlers import get_handler_for_target
 from depth_pruning.graph.ops import (
-    ADDITION_NAMES, CAT_NAMES, MULTIPLICATION_NAMES, is_runtime_assertion, is_shape_query, operands, target_name,
+    ADDITION_NAMES, CAT_NAMES, MULTIPLICATION_NAMES, data_inputs, is_runtime_assertion, is_shape_query, operands,
+    target_name,
 )
 from .adapters import bind_add
 from .rules import eligible
@@ -78,7 +79,7 @@ def scope_output(scope: frozenset[Node], feed: Node) -> Node | None:
     """
     if not scope or any(
         pred not in scope and pred is not feed and pred.op != "get_attr"
-        for node in scope for pred in node.all_input_nodes
+        for node in scope for pred in data_inputs(node)
     ):
         return None
     outputs = [

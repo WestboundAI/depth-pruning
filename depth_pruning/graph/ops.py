@@ -386,3 +386,13 @@ def is_shape_query(node: Node) -> bool:
     if node.target is getattr:
         return len(node.args) > 1 and node.args[1] in _SHAPE_ATTRS
     return node.target in _ATEN_SHAPE_QUERIES
+
+
+def reads_device(node: Node) -> bool:
+    """Whether *node* asks a tensor where it is, as ``x.device`` does. Its answer is a place and no data."""
+    return node.op == "call_function" and node.target is getattr and tuple(node.args[1:2]) == ("device",)
+
+
+def data_inputs(node: Node) -> list[Node]:
+    """What *node* reads, each value once, without the device on which it works."""
+    return [value for value in node.all_input_nodes if not reads_device(value)]

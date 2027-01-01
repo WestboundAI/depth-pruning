@@ -1,9 +1,11 @@
 # Copyright 2027 Westbound AI
 # SPDX-License-Identifier: Apache-2.0
-"""Rewrites that keep an exported graph readable.
+"""Rewrites that an exported graph needs before pruning.
 
-:func:`remap_aten_merge_targets` gives ATen merges their Python operators,
-so the merge handlers recognise them.
+* :func:`erase_metadata_checks` frees it of the device and the number
+  format of the trace.
+* :func:`remap_aten_merge_targets` gives ATen merges their Python
+  operators, so the merge handlers recognise them.
 """
 
 from __future__ import annotations
@@ -12,9 +14,27 @@ import operator
 from typing import Any
 
 import torch
-from torch.fx import Graph, Node
+from torch.fx import Graph, GraphModule, Node
 
 from depth_pruning.graph.ops import INPLACE_OPERATORS
+
+
+def erase_metadata_checks(program: torch.export.ExportedProgram) -> None:
+    """Take out the checks that hold *program* to the device and the number format of its trace.
+
+    Export puts one in front of each conversion such as ``x.to(y.dtype)``.
+    The conversion itself stays and takes any input, so a model without
+    the checks can move to another device and run under ``torch.autocast``.
+    """
+    for module in program.graph_module.modules():
+        if not isinstance(module, GraphModule):
+            continue
+        checks = [node for node in module.graph.nodes
+                  if node.target is torch.ops.aten._assert_tensor_metadata.default]
+        for node in checks:
+            module.graph.erase_node(node)
+        if checks and module is not program.graph_module:  # That one is taken apart next.
+            module.recompile()
 
 
 def _aten_merge_map() -> dict[Any, Any]:

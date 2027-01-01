@@ -31,6 +31,14 @@ def example_call(inputs: Any, kwargs: dict[str, Any] | None = None) -> tuple[tup
     return args, {} if kwargs is None else kwargs
 
 
+def home(model: Module, inputs: Any = ()) -> tuple[torch.device, torch.dtype]:
+    """The device and the number format of *model*: those of its first tensor, or of *inputs* if it holds none."""
+    tensors = [*model.parameters(), *model.buffers()]
+    tensors = tensors or [leaf for leaf in tree_leaves(inputs) if isinstance(leaf, torch.Tensor)]
+    device = tensors[0].device if tensors else torch.device("cpu")
+    return device, next((tensor.dtype for tensor in tensors if tensor.is_floating_point()), torch.get_default_dtype())
+
+
 def own_copy(inputs: Any) -> Any:
     """*inputs* with a copy of each tensor, for a run that may write into it or take gradients for it."""
     return tree_map_only(torch.Tensor, lambda t: t.detach().clone().requires_grad_(t.requires_grad), inputs)

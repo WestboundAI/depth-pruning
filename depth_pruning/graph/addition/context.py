@@ -17,7 +17,7 @@ import sympy as sp
 from depth_pruning._types import TORCH_NORM_LAYERS, is_forward_conv, is_linear, is_torch_norm
 from depth_pruning.graph.chain_walk import innermost_stack_fqn
 from depth_pruning.graph.ops import (
-    ADDITION_NAMES, CHANNEL_PRESERVING_NAMES, is_shape_query, target_name,
+    ADDITION_NAMES, CHANNEL_PRESERVING_NAMES, data_inputs, is_shape_query, target_name,
 )
 from depth_pruning.utils.example_run import example_call
 from depth_pruning.utils.filters import matches_excluded_keyword
@@ -595,7 +595,7 @@ class GraphContext:
             seen.add(node)
             if self.channel_count(node) != width:
                 continue
-            inputs = node.all_input_nodes
+            inputs = data_inputs(node)
             if target_name(node) in ADDITION_NAMES:
                 stack.extend(inputs)
             elif len(inputs) == 1 and self.preserves_channels(node):
