@@ -55,9 +55,10 @@ def _public_call(method: Callable) -> Callable:
 class DepthPruner:
     """Trace a model, rank removable groups and prune them in place.
 
-    Place the model and inputs on their devices before construction. Use
-    ``pruner.model`` for training, scoring and saving. The original model
-    can share edited layers with the trace but keeps its original wiring.
+    Place the model and the inputs on the same device. Use ``pruner.model``
+    for training, scoring and saving; ``pruner.model.to(device)`` moves it.
+    The original model can share edited layers with the trace but keeps its
+    original wiring.
 
     Args:
         model: Model to trace in evaluation mode. The traced model also
