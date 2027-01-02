@@ -85,6 +85,7 @@ The pruner compares the traced model with yours on the example. Before pruning, 
 
 - **`torch.no_grad()` and `torch.autocast()` blocks,** with `torch.fx`. Layers in a `no_grad` block then get gradients. `graph_builder_cls=dp.DynamoGraphBuilder` keeps the blocks, but it prunes no layer inside them.
 - **What runs only in training,** such as an extra output behind `if self.training`. Dropout and batch normalization still follow `pruner.model.train()`, except inside the blocks that `DynamoGraphBuilder` keeps.
+- **What runs only under `torch.autocast` or only on another device,** such as an extra `detach()` behind an `if`. The traced model does what yours does on the example. For autocast, a warning says so.
 - **What it keeps on the model,** such as `self.last = x`. Updates of a buffer stay with `graph_builder_cls=dp.DynamoGraphBuilder`.
 
 ## Guard failed
@@ -108,7 +109,10 @@ The weights got another number format after you made the pruner, for example wit
 - **For mixed precision,** keep the weights in float32 and run the model inside `torch.autocast`.
 - **For weights in bfloat16,** load them that way, and then make the pruner. They save memory. Use them to prune and to measure, not to fine-tune: they round small updates away. At a learning rate of 2e-5, three quarters of the weights of Qwen3-0.6B do not move.
 
-`Tensor device mismatch!` and `Tensor dtype mismatch!` come from version 0.7.0, which could not move a traced language model or run it inside `torch.autocast`. Update the library and make the pruner again.
+`Tensor device mismatch!` and `Tensor dtype mismatch!` have two causes:
+
+- **Version 0.7.0** could not move a traced language model or run it inside `torch.autocast`. Update the library and make the pruner again.
+- **A file from `torch.export.save`** can be tied to the device and the number format of its export. Export the model again where you use it.
 
 ## StalePruningDecision
 

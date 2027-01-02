@@ -30,6 +30,7 @@ network.eval()
 |---|---|---|
 | Loads with PyTorch alone | No. It needs the library that the model came from, and Depth Pruning for all but the classifiers | Yes |
 | Input sizes | As flexible as before | Fixed, except those that you name |
+| Another device or `torch.autocast` | Yes | Not with every model. Export it again there |
 | Can be trained further | Yes | Yes, but without `train()` and `eval()`, and batch norm keeps its statistics |
 
 Prune first, then save. Pruning a loaded model again works for classifiers, but not for language models.
