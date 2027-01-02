@@ -98,7 +98,7 @@ class LanguageModel(Task):
 
     def pruner(self, depth, width):
         """Trace a fresh checkpoint on CPU and verify its loss on a held-out batch."""
-        # Export holds the weights twice, so it runs on the CPU, and the graph then moves to the device.
+        # Export runs on the CPU, and the graph then moves to the device.
         model = AutoModelForCausalLM.from_pretrained(self.name, dtype=torch.float32, trust_remote_code=False)
         probe = self.evaluation[:1]
         native = mean_nll(model, as_batches([batch["input_ids"] for batch in probe], "cpu"))

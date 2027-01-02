@@ -14,7 +14,8 @@ from typing import Any, Callable
 
 import torch
 from torch.fx import GraphModule
-from torch.nn import Module
+from torch.nn import Module, Parameter
+from torch.overrides import TorchFunctionMode
 
 from depth_pruning.graph.devices import DeviceFinder
 from depth_pruning.graph.dropout import erase_views, recorded_by_export
@@ -26,6 +27,20 @@ from depth_pruning.graph.second_trace import Way, explain, follow, record_layout
 from depth_pruning.utils.example_run import restore_point, state_devices
 
 logger = logging.getLogger(__name__)
+
+
+class _SharedWeights(TorchFunctionMode):
+    """Let ``unflatten`` share the model's weights instead of copying each one.
+
+    The flat graph takes its weights from the model itself, so the copies
+    would only hold memory. Buffers and constants are still copied, because
+    the graph keeps its constants, and one can alias a buffer of the model.
+    """
+
+    def __torch_function__(self, call, types, args=(), kwargs=None):
+        if call is torch.Tensor.clone and isinstance(args[0], Parameter):
+            return args[0].detach()
+        return call(*args, **(kwargs or {}))
 
 
 class DynamoGraphBuilder(GraphBuilder):
@@ -246,7 +261,8 @@ class DynamoGraphBuilder(GraphBuilder):
         try:
             from torch.export import unflatten
 
-            uf = unflatten(ep)
+            with _SharedWeights():
+                uf = unflatten(ep)
         except Exception as exc:
             logger.warning("DynamoGraphBuilder: unflatten failed: %s", exc)
             self.trace_failures.append(f"unflatten: {type(exc).__name__}: {exc}")
