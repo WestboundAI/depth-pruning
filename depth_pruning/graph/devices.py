@@ -27,11 +27,8 @@ def follow_inputs(gm: GraphModule, given: Mapping[Node, Any], device: torch.devi
     device keeps it. The branches of ``torch.cond`` are graphs of their own,
     and each of them asks its own inputs.
     """
-    there = [node for node, value in given.items() if isinstance(value, torch.Tensor) and value.device == device]
-    if there:
-        source = max(there, key=lambda node: given[node].dim())
-        with gm.graph.inserting_after(list(given)[-1]):
-            here = gm.graph.call_function(getattr, (source, "device"))
+    here = ask_an_input(gm, given, device)
+    if isinstance(here, Node):
         if read_from(gm.graph, here, device):
             gm.recompile()
         else:
@@ -41,6 +38,16 @@ def follow_inputs(gm: GraphModule, given: Mapping[Node, Any], device: torch.devi
         if isinstance(inner, GraphModule):
             inputs = (value for value in inner.graph.nodes if value.op == "placeholder")
             follow_inputs(inner, {value: value.meta.get("val") for value in inputs}, device)
+
+
+def ask_an_input(gm: GraphModule, given: Mapping[Node, Any], device: torch.device) -> Node | torch.device:
+    """A new value of *gm* that holds the device of the input that answers for the model, or *device* if none was there."""
+    there = [node for node, value in given.items() if isinstance(value, torch.Tensor) and value.device == device]
+    if not there:
+        return device
+    source = max(there, key=lambda node: given[node].dim())
+    with gm.graph.inserting_after(list(given)[-1]):
+        return gm.graph.call_function(getattr, (source, "device"))
 
 
 def read_from(graph: Graph, here: Node, device: torch.device) -> bool:

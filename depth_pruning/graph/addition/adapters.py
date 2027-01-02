@@ -195,7 +195,7 @@ def _effects(node: Node) -> StorageEffects:
 
 def _block_effects(node: Node, body: GraphModule) -> StorageEffects:
     """Effects of a ``with`` block: what its steps in *body* write, and what each of its results holds."""
-    _, *inputs = (step for step in body.graph.nodes if step.op == 'placeholder')   # the first one is the device
+    inputs = (step for step in body.graph.nodes if step.op == 'placeholder')
     given = {step: value for step, value in zip(inputs, node.args) if isinstance(value, Node)}
     held: dict[Node, tuple[Node, ...]] = {}
     written: list[Node] = []

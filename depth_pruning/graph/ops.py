@@ -14,10 +14,11 @@ operation merges branches.
 from __future__ import annotations
 
 import operator
+from collections.abc import Iterator
 from typing import Any
 
 import torch
-from torch.fx import Graph, Node
+from torch.fx import Graph, GraphModule, Node
 from torch.fx.node import map_arg
 
 # Merges and splits
@@ -310,6 +311,14 @@ def operands(node: Node) -> list[Node]:
     found: list[Node] = []
     map_arg((node.args, node.kwargs), found.append)
     return found
+
+
+def every_graph(gm: GraphModule) -> Iterator[GraphModule]:
+    """The graphs that *gm* hands to its calls, such as the branches of ``torch.cond``, and after them *gm* itself."""
+    held = (operator.attrgetter(node.target)(gm) for node in gm.graph.find_nodes(op="get_attr"))
+    for inner in dict.fromkeys(value for value in held if isinstance(value, GraphModule)):
+        yield from every_graph(inner)
+    yield gm
 
 
 def fresh_target(target: Any) -> Any:

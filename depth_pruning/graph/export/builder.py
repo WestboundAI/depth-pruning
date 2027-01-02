@@ -14,13 +14,16 @@ from contextlib import nullcontext
 from typing import Any, Callable
 
 import torch
-from torch.fx import GraphModule
+from torch.fx import GraphModule, Node
 from torch.nn import Module
 
+from depth_pruning.graph.devices import ask_an_input, follow_inputs
 from depth_pruning.graph.dropout import erase_views, recorded_by_export
 from depth_pruning.graph.export import flatten, guards, parity, patches
+from depth_pruning.graph.export.blocks import blocks_to_layers, unpack_blocks
 from depth_pruning.graph.graph_builder import GraphBuilder
-from depth_pruning.graph.with_blocks import autocast_on_paper, blocks_to_layers, unpack_outside
+from depth_pruning.graph.ops import every_graph
+from depth_pruning.graph.with_blocks import autocast_on_paper
 from depth_pruning.utils.example_run import restore_point, state_devices
 
 logger = logging.getLogger(__name__)
@@ -205,13 +208,14 @@ class DynamoGraphBuilder(GraphBuilder):
                     program = torch.export.export(model_to_export, args, kwargs=keywords, **kwargs)
                 erase_views(program)
                 patches.erase_metadata_checks(program)
-                unpack_outside(program)
+                unpack_blocks(program.graph_module, device)
                 return program
             finally:
                 # Exported constants can alias the model's buffers. Restore
                 # them before unflatten clones values or a retry reads them.
                 restore()
 
+        device = self.traced_home[0]
         export_kwargs: dict[str, Any] = {"strict": False}
         if self._dynamic_shapes is not None:
             export_kwargs["dynamic_shapes"] = self._dynamic_shapes
@@ -247,7 +251,14 @@ class DynamoGraphBuilder(GraphBuilder):
                 strip_prefix=strip_prefix,
                 leaf_types=self._leaf_types,
             )
-            blocks_to_layers(flat_gm, self.traced_home[0])
+            follow_inputs(flat_gm, _inputs(flat_gm), device)  # A block gets what its steps read, also the device.
+            for gm in every_graph(flat_gm):
+                here = ask_an_input(gm, _inputs(gm), device)
+                blocks_to_layers(gm, lambda _call: here)
+                if isinstance(here, Node) and not here.users:
+                    gm.graph.erase_node(here)
+                if gm is not flat_gm:  # a branch of torch.cond
+                    gm.recompile()
             patches.remap_aten_merge_targets(flat_gm.graph)
             guards.preserve_input_constraints(flat_gm, ep)
         except Exception as exc:
@@ -255,3 +266,8 @@ class DynamoGraphBuilder(GraphBuilder):
             return None
 
         return flat_gm
+
+
+def _inputs(gm: GraphModule) -> dict[Node, Any]:
+    """The inputs of an exported graph with their example values, which have no data."""
+    return {node: node.meta.get("val") for node in gm.graph.nodes if node.op == "placeholder"}
