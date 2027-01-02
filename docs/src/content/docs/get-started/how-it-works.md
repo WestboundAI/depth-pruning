@@ -13,6 +13,8 @@ What happens between your model and the smaller one.
 
 Steps 2 to 4 repeat on the smaller model, because each removal changes what the other groups are worth.
 
+![Depth Pruning traces five blocks, ranks 15 candidates, removes a transform group in block 3, and reconnects two projections after trimming their inputs from 6 channels to 4.](../../../../../assets/pipeline/overview.gif)
+
 ## Kinds of groups
 
 Every group is built around a root. The library finds two base roots by itself: a sum (**addition**) and a single layer (**transform**). You can also declare [custom roots](../guides/custom-roots.md).
