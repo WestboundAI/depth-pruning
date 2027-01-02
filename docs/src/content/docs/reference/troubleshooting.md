@@ -85,7 +85,7 @@ The pruner compares the traced model with yours on the example. Before pruning, 
 
 - **`torch.no_grad()` and `torch.autocast()` blocks,** with `torch.fx`. Layers in a `no_grad` block then get gradients. `graph_builder_cls=dp.DynamoGraphBuilder` keeps the blocks, but it prunes no layer inside them.
 - **What runs only in training,** such as an extra output behind `if self.training`. Dropout and batch normalization still follow `pruner.model.train()`, except inside the blocks that `DynamoGraphBuilder` keeps.
-- **What runs only under `torch.autocast` or only on another device,** such as an extra `detach()` behind an `if`. The trace follows the example. If the tracer warns about FP16, compare both models under FP16 before using it. BF16 can take a different branch.
+- **What runs only under `torch.autocast` or only on another device,** such as an extra `detach()` behind an `if`. The trace follows the example. FP16 can take a branch that BF16 does not take. The tracer warns where it finds one, but it can miss one, so compare both models under FP16 before you use it.
 - **What it keeps on the model,** such as `self.last = x`. Updates of a buffer stay with `graph_builder_cls=dp.DynamoGraphBuilder`.
 
 ## Guard failed
