@@ -388,6 +388,7 @@ class _Comparison:
                 follows[0] = what
             elif not _same_numbers(own, there):
                 return False
+            self.has_tiny |= bool((own == torch.finfo(torch.float32).tiny).any())
         return self._note(mine, other, leaves(mine), follows)
 
     def _filled_with(self, own: torch.Tensor, there: torch.Tensor) -> str | None:
@@ -441,9 +442,10 @@ class _Comparison:
         """FP32 and BF16 share ``tiny``. An unused dtype read may also guard an FP16-only branch."""
         if self.lower != torch.bfloat16 or torch.float16 in self.formats:
             return False
-        # A conversion or a limit explains the most recent dtype read.
-        used = {seen.since for seen in self.seen.values()
-                if seen.since and any(what != "device" for what in seen.follows.values())}
+        # A conversion, a limit or an empty tensor explains the most recent dtype read. Numbers may depend on it, too.
+        used = {seen.since for node, seen in self.seen.items() if seen.since and (
+            any(what != "device" for what in seen.follows.values())
+            or seen.cast and _copies_numbers(node) and not node.meta["val"].numel())}
         return self.has_tiny or len(used) < len(self.asked)
 
     def check_fp16(self, first: GraphModule, way: Way, again: Callable[[Way], GraphModule]) -> bool:

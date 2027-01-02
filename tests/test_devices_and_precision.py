@@ -24,6 +24,7 @@ from torch.utils._pytree import tree_leaves, tree_map_only
 import depth_pruning as dp
 from tests.helpers.fixtures import FIXTURES
 from tests.helpers.models import AdditionChain
+from tests.helpers.perf import CallCounter
 from tests.helpers.pruners import BUILDERS, additions, make_width_pruner
 from tests.helpers.qwen import tiny_language_model
 
@@ -452,11 +453,17 @@ def test_fp16_distinguishes_a_dtype_limit_from_a_constant(where, caplog):
                 assert_close(graph(x), expected, rtol=0, atol=0)
 
 
+def number_in_a_kept_format(m, h):
+    dtype = h.dtype
+    return h * torch.tensor([0.5 if dtype == torch.float16 else 2.0], dtype=dtype)
+
+
 @pytest.mark.parametrize("step", [
     lambda m, h: h.clamp(-1, 1) if h.dtype == torch.float16 else h,
     lambda m, h: h * torch.tensor([0.5 if h.dtype == torch.float16 else 2.0]),
+    number_in_a_kept_format,
     only_from_bfloat16,
-], ids=["fp16 clamp", "fp16 number", "bf16 conversion"])
+], ids=["fp16 clamp", "fp16 number", "fp16 number in a kept format", "bf16 conversion"])
 def test_a_branch_that_differs_between_fp16_and_bfloat16_warns(step, caplog):
     model = Bare(step)
     net = traced(model)
@@ -464,6 +471,34 @@ def test_a_branch_that_differs_between_fp16_and_bfloat16_warns(step, caplog):
     assert_close(net(Y), model(Y), rtol=0, atol=0)
     with autocast():
         assert_close(net(Y), model(Y), rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("step", [
+    lambda m, h: h * torch.arange(8).to(h.dtype),
+    lambda m, h: h * torch.ones(8, dtype=h.dtype),
+    lambda m, h: torch.cat([torch.tensor([], dtype=h.dtype), h.flatten()]),
+], ids=["conversion", "new tensor", "empty tensor, as in a new cache"])
+def test_a_tensor_in_the_format_of_another_needs_no_fp16_trace(step):
+    model = Bare(step)
+    with CallCounter() as counter:
+        net = traced(model)
+    assert counter.counts["export"] == 2
+    with autocast():
+        assert_close(net(Y), model(Y), rtol=0, atol=0)
+
+
+def test_tiny_in_a_tensor_follows_fp16_where_a_conversion_explains_the_format():
+    """The format is asked for once, so only the number itself shows that FP16 has to be tried."""
+    def step(m, h):
+        dtype = h.dtype
+        return (h * 0).maximum(torch.tensor(torch.finfo(dtype).tiny)) * torch.ones(8).to(dtype)
+
+    model = Bare(step)
+    net = traced(model)
+    for dtype in (torch.float16, torch.bfloat16):
+        with torch.autocast("cpu", dtype):
+            assert model(Y).min() > 0
+            assert_close(net(Y), model(Y), rtol=0, atol=0)
 
 
 def test_an_autocast_only_copy_cannot_break_an_alias_in_full_precision(caplog):
