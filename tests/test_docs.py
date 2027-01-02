@@ -313,7 +313,7 @@ def test_the_page_on_pypi_gives_full_addresses():
     links = re.findall(r'\]\(([^)\s]+)\)|(?:href|src)="([^"]+)"', text)
     assert [link or other for link, other in links if not (link or other).startswith("https://")] == []
     named = set(re.findall(r"/WestboundAI/depth-pruning/(?:blob/)?v1\.2\.3/([^)\"#\s]+)", text))
-    assert {"LICENSE", "README.md", "assets/video/depth-pruning.gif"} <= named
+    assert {"LICENSE", "README.md", "assets/pipeline/overview.gif"} <= named
     assert [name for name in named if not (ROOT / name).is_file()] == []
 
 
