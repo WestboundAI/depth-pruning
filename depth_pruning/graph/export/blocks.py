@@ -14,12 +14,12 @@ traces can be compared and a call can be changed without asking where it is:
 from __future__ import annotations
 
 import operator
-from collections.abc import Callable
 
 import torch
 from torch.fx import Graph, GraphModule, Node
 
 from depth_pruning.graph.chain_walk import free_path
+from depth_pruning.graph.devices import DeviceFinder
 from depth_pruning.graph.ops import target_name
 from depth_pruning.graph.with_blocks import BLOCKS_META_KEY, Block, WithBlock
 
@@ -92,7 +92,7 @@ def _erase_graph(gm: GraphModule, held: Node) -> None:
         gm.delete_submodule(held.target)
 
 
-def blocks_to_layers(gm: GraphModule, place: Callable[[Node], Node | torch.device]) -> None:
+def blocks_to_layers(gm: GraphModule, place: DeviceFinder) -> None:
     """Make a layer of the steps of each block in *gm*, the innermost blocks first. The caller recompiles *gm*.
 
     *place* tells a block that switches autocast where the model runs.
@@ -112,8 +112,7 @@ def blocks_to_layers(gm: GraphModule, place: Callable[[Node], Node | torch.devic
         node.meta.pop(BLOCKS_META_KEY, None)
 
 
-def _enclose(gm: GraphModule, block: Block, steps: list[Node],
-             place: Callable[[Node], Node | torch.device]) -> None:
+def _enclose(gm: GraphModule, block: Block, steps: list[Node], place: DeviceFinder) -> None:
     """Turn *steps*, which stand in a row, into the layer for *block*."""
     inside, body, values = set(steps), Graph(), {}
     for step in steps:

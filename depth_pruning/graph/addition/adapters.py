@@ -16,8 +16,8 @@ from torch.fx import GraphModule, Node
 from depth_pruning._types import hands_input_on, is_forward_conv, is_linear, is_torch_norm
 from depth_pruning.graph.ops import (
     ADDITION_TARGETS, EFFECTS_META_KEY, INPLACE_OPERATORS, LIST_VIEW_METHODS, MULTIPLICATION_NAMES,
-    UPSAMPLING_NAMES, VIEW_FUNCTIONS, VIEW_METHODS, VIEWS_OF_EACH, VIEWS_OF_ONE, is_foreign, operands, reads_device,
-    target_name,
+    UPSAMPLING_NAMES, VIEW_FUNCTIONS, VIEW_METHODS, VIEWS_OF_EACH, VIEWS_OF_ONE, is_foreign, limit, operands,
+    reads_device, target_name,
 )
 from depth_pruning.graph.with_blocks import WithBlock
 
@@ -436,7 +436,7 @@ def _converted(node, name, x, args, kw):
     for raw, value in targets:
         if isinstance(value, TensorContract) and name in ('to', 'type_as'):
             dtype, device = value.dtype, value.device
-        elif isinstance(raw, Node):
+        elif isinstance(raw, Node) and not isinstance(value, torch.dtype):
             if value is None or not reads_device(raw):
                 return None
             device = value
@@ -565,7 +565,9 @@ def infer_contract(node, ctx):
     x = args[0] if args else kw.get('input', kw.get('self'))
     module = ctx.module(node.target) if node.op == 'call_module' else None
     if node.target is getattr and len(args) == 2 and isinstance(x, TensorContract):
-        return {'shape': x.shape, 'device': x.device}.get(args[1])
+        return {'shape': x.shape, 'dtype': x.dtype, 'device': x.device}.get(args[1])
+    if node.target is limit and isinstance(x, TensorContract):
+        return limit(x, args[1])
     if node.target is operator.getitem and not isinstance(x, TensorContract):
         try:
             return x[args[1]]

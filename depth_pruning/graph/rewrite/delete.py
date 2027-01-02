@@ -19,8 +19,9 @@ from torch.fx import Graph, GraphModule, Node
 
 from depth_pruning.graph.addition.adapters import call_effects
 from depth_pruning.graph.chain_walk import ChainClassifier, innermost_stack_fqn
+from depth_pruning.graph.devices import ask_another_tensor
 from depth_pruning.graph.merge_handlers import ElementWiseHandler, get_handler_for_target
-from depth_pruning.graph.ops import is_runtime_assertion
+from depth_pruning.graph.ops import is_runtime_assertion, tells_place
 from depth_pruning.graph.rewrite.branches import is_full_branch_removal, readers_of, repeats_input
 from depth_pruning.graph.rewrite.merges import (
     detach_from_merge_nodes,
@@ -54,7 +55,8 @@ def fx_rewire_and_delete(
     5. Deletes orphaned submodules from the traced module hierarchy,
        including any inlined coupled scopes admitted by the backward
        branch-removal walk or passed via ``extra_scope_fqns``, and the
-       identity and dropout layers of a removed branch.
+       identity and dropout layers of a removed branch. If that takes the
+       weight that tells where the model is, another one tells it.
 
     Returns the FX names of values directly substituted into surviving uses.
 
@@ -66,9 +68,6 @@ def fx_rewire_and_delete(
                                              is_impure_node=module_purity(traced))
     admitted_scopes |= set(extra_scope_fqns)
     update_split_args(traced, split_chunks)
-
-    traced.graph.lint()
-    traced.recompile()
 
     all_delattr_names: list[str] = list(module_names) + sorted(admitted_scopes)
     deleted_prefixes: set[str] = set()
@@ -87,6 +86,10 @@ def fx_rewire_and_delete(
         if hasattr(parent, parts[-1]):
             delattr(parent, parts[-1])
             deleted_prefixes.add(name)
+
+    ask_another_tensor(traced)
+    traced.graph.lint()
+    traced.recompile()
     return bypassed
 
 
@@ -284,7 +287,7 @@ def erase_orphan_subtree(
     # the parent scope is gone. Keep the parent so those paths still resolve.
     live: set[str] = set()
     for n in graph.nodes:
-        if n.op in ("call_module", "get_attr") and isinstance(n.target, str):
+        if n.op in ("call_module", "get_attr") and isinstance(n.target, str) and not tells_place(n):
             live.add(n.target)
         fqn = innermost_stack_fqn(n)
         if fqn:
@@ -364,9 +367,10 @@ def delete_unused_attrs(traced: GraphModule, targets: Iterable[str]) -> None:
 
     Used after a splice so that tensors referenced only by the erased
     branch (inlined norm weights, layer scales, bias tables) leave the
-    module and stop counting towards its parameters.
+    module and stop counting towards its parameters. If one of them tells
+    where the model is, another one does from now on.
     """
-    live = {n.target for n in traced.graph.nodes if n.op == "get_attr"}
+    live = {n.target for n in traced.graph.find_nodes(op="get_attr") if not tells_place(n)}
     for target in targets:
         if target in live:
             continue
@@ -377,3 +381,4 @@ def delete_unused_attrs(traced: GraphModule, targets: Iterable[str]) -> None:
             continue
         if hasattr(owner, attr):
             delattr(owner, attr)
+    ask_another_tensor(traced)

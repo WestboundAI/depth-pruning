@@ -14,12 +14,14 @@ operation merges branches.
 from __future__ import annotations
 
 import operator
-from collections.abc import Iterator
+from collections import deque
+from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 import torch
 from torch.fx import Graph, GraphModule, Node
-from torch.fx.node import map_arg
+from torch.fx.node import map_aggregate, map_arg
+from torch.overrides import handle_torch_function, has_torch_function_unary
 
 # Merges and splits
 
@@ -303,7 +305,8 @@ storage its result holds.
 def is_foreign(node: Node) -> bool:
     """Whether *node* calls a function from outside PyTorch, which a trace keeps as one call after ``torch.fx.wrap``."""
     home = getattr(node.target, "__module__", None) or "torch"
-    return node.op == "call_function" and home.partition(".")[0] not in ("torch", "_operator", "builtins", "math")
+    return node.op == "call_function" and node.target is not limit and (
+        home.partition(".")[0] not in ("torch", "_operator", "builtins", "math"))
 
 
 def operands(node: Node) -> list[Node]:
@@ -311,6 +314,19 @@ def operands(node: Node) -> list[Node]:
     found: list[Node] = []
     map_arg((node.args, node.kwargs), found.append)
     return found
+
+
+def leaves(node: Node) -> list[Any]:
+    """Everything that *node* gets, in order: values of the graph, and what the trace wrote down."""
+    found: list[Any] = []
+    map_aggregate((node.args, node.kwargs), found.append)
+    return found
+
+
+def rewrite(node: Node, values: Iterable[Any]) -> None:
+    """Give *node* other *values*, in the order of :func:`leaves`."""
+    values = iter(values)
+    node.args, node.kwargs = map_aggregate((node.args, node.kwargs), lambda _: next(values))
 
 
 def every_graph(gm: GraphModule) -> Iterator[GraphModule]:
@@ -394,7 +410,23 @@ def is_shape_query(node: Node) -> bool:
         return False
     if node.target is getattr:
         return len(node.args) > 1 and node.args[1] in _SHAPE_ATTRS
-    return node.target in _ATEN_SHAPE_QUERIES
+    return node.target is limit or node.target in _ATEN_SHAPE_QUERIES
+
+
+def limit(tensor: torch.Tensor, name: str) -> float:
+    """The limit *name* of the number format of *tensor*, such as ``min``, the lowest number that it has.
+
+    A graph calls this where the model reads ``torch.finfo(x.dtype)``, which takes no stand-in for a tensor.
+    """
+    if has_torch_function_unary(tensor):
+        return handle_torch_function(limit, (tensor,), tensor, name)
+    return getattr(torch.finfo(tensor.dtype), name)
+
+
+def reads_type(node: Node) -> bool:
+    """Whether *node* asks a tensor for its device, its number format or a limit of that, and so for none of its data."""
+    return node.op == "call_function" and (
+        node.target is limit or node.target is getattr and tuple(node.args[1:2]) in (("device",), ("dtype",)))
 
 
 def reads_device(node: Node) -> bool:
@@ -402,6 +434,24 @@ def reads_device(node: Node) -> bool:
     return node.op == "call_function" and node.target is getattr and tuple(node.args[1:2]) == ("device",)
 
 
+def tells_place(node: Node) -> bool:
+    """Whether *node* is a tensor of the model that is only asked where it is. Any other one could answer as well."""
+    return node.op == "get_attr" and bool(node.users) and all(map(reads_device, node.users))
+
+
 def data_inputs(node: Node) -> list[Node]:
-    """What *node* reads, each value once, without the device on which it works."""
-    return [value for value in node.all_input_nodes if not reads_device(value)]
+    """What *node* reads, each value once, without what only tells a device or a number format."""
+    return [] if reads_type(node) else [value for value in node.all_input_nodes if not reads_type(value)]
+
+
+def nearest(start: Node, neighbours: Callable[[Node], Iterable[Node]], fits: Callable[[Node], bool]) -> Node | None:
+    """The first node that *fits* on the shortest way from *start* over its *neighbours*, or ``None``."""
+    queue, seen = deque([start]), {start}
+    while queue:
+        node = queue.popleft()
+        if node is not start and fits(node):
+            return node
+        new = [other for other in neighbours(node) if other not in seen]
+        seen.update(new)
+        queue.extend(new)
+    return None

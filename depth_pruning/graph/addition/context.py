@@ -17,7 +17,7 @@ import sympy as sp
 from depth_pruning._types import TORCH_NORM_LAYERS, is_forward_conv, is_linear, is_torch_norm
 from depth_pruning.graph.chain_walk import innermost_stack_fqn
 from depth_pruning.graph.ops import (
-    ADDITION_NAMES, CHANNEL_PRESERVING_NAMES, data_inputs, is_shape_query, target_name,
+    ADDITION_NAMES, CHANNEL_PRESERVING_NAMES, data_inputs, is_shape_query, reads_device, target_name, tells_place,
 )
 from depth_pruning.utils.example_run import example_call, home
 from depth_pruning.utils.filters import matches_excluded_keyword
@@ -224,7 +224,7 @@ class GraphContext:
             if node.op == "call_module" and isinstance(node.target, str):
                 self.call_sites.setdefault(node.target, []).append(node)
                 owners.add(node.target)
-            elif node.op == "get_attr" and isinstance(node.target, str):
+            elif node.op == "get_attr" and isinstance(node.target, str) and not tells_place(node):
                 self.attr_nodes.setdefault(node.target, []).append(node)
                 owner = node.target.rpartition(".")[0]
                 if owner:
@@ -417,6 +417,8 @@ class GraphContext:
         return self.fingerprints[node]
 
     def _fingerprint(self, node):
+        if reads_device(node):  # It is the same device whichever tensor tells it.
+            return repr(self._as_traced(self.values[node]))
         args = torch.fx.map_arg(node.args, self.fingerprints.__getitem__)
         kwargs = torch.fx.map_arg(dict(node.kwargs), self.fingerprints.__getitem__)
         obj = self.attribute(node.target) if node.op in ('get_attr','call_module') else None

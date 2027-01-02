@@ -33,8 +33,6 @@ def erase_metadata_checks(program: torch.export.ExportedProgram) -> None:
                   if node.target is torch.ops.aten._assert_tensor_metadata.default]
         for node in checks:
             module.graph.erase_node(node)
-        if checks and module is not program.graph_module:  # That one is taken apart next.
-            module.recompile()
 
 
 def _aten_merge_map() -> dict[Any, Any]:

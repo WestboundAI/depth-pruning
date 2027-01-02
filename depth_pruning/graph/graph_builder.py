@@ -26,7 +26,7 @@ from depth_pruning._types import TORCH_POOLING, TORCH_RESHAPE, discover_dropout_
 from depth_pruning.graph.addition.adapters import call_effects, changes_in_place
 from depth_pruning.graph.dependency import trace_dependency_graph
 from depth_pruning.graph.detach import attach_layer_reads, find_layer_reads
-from depth_pruning.graph.devices import follow_inputs
+from depth_pruning.graph.devices import DeviceFinder, names
 from depth_pruning.graph.dropout import dropout_calls_to_layers
 from depth_pruning.graph.fx_grouping import FxGroupBuilder
 from depth_pruning.graph.merge_handlers import ElementWiseHandler
@@ -47,6 +47,7 @@ from depth_pruning.graph.ops import (
     tensor_rank,
     tensor_shape,
 )
+from depth_pruning.graph.second_trace import Way, another_name, explain, follow
 from depth_pruning.graph.taps import tap_nodes
 from depth_pruning.graph.with_blocks import WithBlock
 from depth_pruning.utils.example_run import (
@@ -346,16 +347,6 @@ def _none_arguments(model: Module, call: tuple[tuple, dict]) -> dict[str, None]:
     return {name: None for name, value in bound.arguments.items() if value is None}
 
 
-def _given(gm: GraphModule, call: tuple[tuple, dict]) -> dict[Node, Any]:
-    """What each input of *gm* gets in the example *call*. An export shows it itself, without data."""
-    inputs = [node for node in gm.graph.nodes if node.op == "placeholder"]
-    if any("val" in node.meta for node in inputs):
-        return {node: node.meta.get("val") for node in inputs}
-    args, kwargs = call
-    bound = inspect.signature(gm.forward).bind(*args, **kwargs).arguments
-    return {node: bound.get(node.target) for node in inputs}
-
-
 def _steps(graph: Graph, absent: Iterable[str]) -> list[tuple]:
     """Each call of *graph* with what it reads, in order. An argument of *absent* reads as ``None``.
 
@@ -582,9 +573,28 @@ class GraphBuilder:
                 raise TraceError(
                     f"forward takes another way when {' or '.join(map(repr, absent))} is None, as in the example call; "
                     "a symbolic trace takes the way of an argument that is given")
-            return GraphModule(self.model, graph, type(self.model).__name__)
+            traced = GraphModule(self.model, graph, type(self.model).__name__)
+            if names(traced, self.traced_home[0]):
+                self._follow_devices(traced, restore)
+            return traced
         finally:
             restore()
+
+    def _follow_devices(self, traced: GraphModule, restore: Callable[[], None]) -> None:
+        """Let the calls of *traced* read their device where ``forward`` asks a tensor of the model for it.
+
+        A symbolic trace writes such a device down. What ``forward`` asks an input or a result stays a question.
+        """
+        def again(way: Way) -> GraphModule:
+            restore()
+            with way.taken():
+                return GraphModule(self.model, self._trace_forward())
+
+        device = self.traced_home[0]
+        if explain(traced, [Way(self.traced_home, another_name(device), None)], again):
+            args, kwargs = self.example_call
+            follow(traced, DeviceFinder(traced, device, inspect.signature(traced.forward).bind(*args, **kwargs).arguments))
+            traced.recompile()
 
     def _trace_forward(self, concrete_args: dict[str, None] | None = None) -> Graph:
         """The symbolic trace of ``forward``, in which dropout and the blocks of an exported model stay one call each.
@@ -601,8 +611,7 @@ class GraphBuilder:
         """Prepare a fresh trace before any analysis reads it.
 
         Writes tensors given by keyword as positional arguments and sums and
-        products in method form as operators, lets calls that name the
-        device read it from an input, turns dropout calls into
+        products in method form as operators, turns dropout calls into
         layers, lets later lines read the results of in-place calls, drops
         sizes and parts that nobody reads, gives each call of a stateless
         module its own copy, records the rank of concatenations whose dim
@@ -613,7 +622,6 @@ class GraphBuilder:
         """
         tensors_to_positions(gm)
         merge_methods_to_operators(gm)
-        follow_inputs(gm, _given(gm, self.example_call), self.traced_home[0])
         dropout_calls_to_layers(gm)
         statements_to_results(gm)
         drop_unread_results(gm)

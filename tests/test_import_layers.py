@@ -59,6 +59,7 @@ LEVELS = {
     "graph.devices": 1,
     "graph.dropout": 1,
     "graph.ops": 1,
+    "graph.second_trace": 1,
     "graph.taps": 1,
     "graph.chain_walk": 1,
     "graph.channel_check": 1,

@@ -41,7 +41,7 @@ import torch
 from torch.fx import GraphModule, Node
 
 from depth_pruning.graph.chain_walk import innermost_stack_fqn
-from depth_pruning.graph.ops import is_runtime_assertion, is_shape_query
+from depth_pruning.graph.ops import is_runtime_assertion, is_shape_query, tells_place
 
 _SIZE_ARITHMETIC = frozenset({
     operator.getitem, operator.add, operator.sub, operator.mul, operator.floordiv,
@@ -130,7 +130,7 @@ def _side_nodes(region: set[Node], entry: Node) -> set[Node]:
     stack = [n for node in region for n in node.all_input_nodes if n not in region]
     while stack:
         node = stack.pop()
-        if node in side or node in region or node is entry or node.op in ("placeholder", "output"):
+        if node in side or node in region or node is entry or node.op in ("placeholder", "output") or tells_place(node):
             continue
         if all(user in region or user in side or (is_runtime_assertion(user) and not user.users)
                for user in node.users):

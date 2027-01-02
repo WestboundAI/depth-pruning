@@ -18,7 +18,7 @@ from depth_pruning.graph.addition.discovery import discover_in_context
 from depth_pruning.graph.addition.spec import Proposal
 from depth_pruning.graph.addition.state import addition_context
 from depth_pruning.graph.addition.validation import validate, validate_channel_alignment
-from depth_pruning.graph.ops import forget_shapes
+from depth_pruning.graph.ops import forget_shapes, tells_place
 from depth_pruning.graph.rewrite import delete
 from depth_pruning.pruning.calibration.planning import DepthMeasurementPlan, fx_activation_site
 from depth_pruning.pruning.regime import PruneRegime
@@ -292,7 +292,7 @@ def _parameter_users(pruner):
             if node.op == 'call_module':
                 module = pruner.name_to_module.get(node.target)
                 parameters = () if module is None else module.parameters()
-            elif node.op == 'get_attr':
+            elif node.op == 'get_attr' and not tells_place(node):
                 try:
                     parameters = (pruner.model.get_parameter(node.target),)
                 except AttributeError:

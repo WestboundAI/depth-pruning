@@ -15,7 +15,7 @@ from depth_pruning.graph.chain_walk import NodeKind, innermost_stack_fqn
 from depth_pruning.graph.merge_handlers import get_handler_for_target
 from depth_pruning.graph.ops import (
     ADDITION_NAMES, CAT_NAMES, MULTIPLICATION_NAMES, data_inputs, is_runtime_assertion, is_shape_query, operands,
-    target_name,
+    target_name, tells_place,
 )
 from .adapters import bind_add
 from .rules import eligible
@@ -33,7 +33,7 @@ def private_dependencies(nodes: set[Node], skip: Node) -> set[Node]:
     stack = [p for n in nodes for p in n.all_input_nodes]
     while stack:
         node = stack.pop()
-        if node in private or node is skip or node.op == "placeholder":
+        if node in private or node is skip or node.op == "placeholder" or tells_place(node):
             continue
         if all(u in private or is_runtime_assertion(u) for u in node.users):
             private.add(node)

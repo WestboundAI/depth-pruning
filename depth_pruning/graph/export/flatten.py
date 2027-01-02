@@ -19,6 +19,8 @@ from torch.fx import Graph, GraphModule, Node
 from torch.nn import Module
 
 from depth_pruning._types import is_training_only
+from depth_pruning.graph.ops import leaves
+from depth_pruning.graph.second_trace import SEEN_META_KEY, seen_of_layer
 
 _LATER_CALL = re.compile(r"@\d+")
 """What ``unflatten`` adds to a module's name for a later call that computes something else."""
@@ -83,8 +85,10 @@ def flatten_module_graph(
 
         # Output
         if out_nodes:
-            out = out_nodes[0] if len(out_nodes) == 1 else tuple(out_nodes)
-            flat_graph.output(out)
+            out = flat_graph.output(out_nodes[0] if len(out_nodes) == 1 else tuple(out_nodes))
+            result = uf_module.graph.output_node()
+            if len(leaves(out)) == len(leaves(result)):
+                out.meta = dict(result.meta)
 
         flat_graph.lint()
         flat_gm = GraphModule(original_model, flat_graph)
@@ -170,6 +174,7 @@ def _inline_subgraph(
                 new_node.meta = _strip_meta_module_stack(
                     dict(node.meta), strip_prefix,
                 )
+                new_node.meta[SEEN_META_KEY] = seen_of_layer(child_mod.graph)
                 node_map[id(node)] = new_node
 
         elif node.op == "call_function":

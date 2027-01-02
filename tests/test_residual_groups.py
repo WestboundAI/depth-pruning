@@ -1656,7 +1656,7 @@ class TestDynamoBufferPreservation:
             buffered, dynamic_shapes=({0: torch.export.Dim.AUTO},), residual_groups=False,
         )
 
-        assert calls == [True, False]
+        assert calls == [True, False, False]  # The last one is the second trace, which explains the first.
         assert pruner._fx_graph is not None
 
     def test_raw_retry_restores_failed_flatten_state(self, buffered, monkeypatch):

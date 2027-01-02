@@ -7,23 +7,17 @@ calls it through an operator of PyTorch. The operator holds the device type
 of the trace, and it is gone once the graph was saved and loaded. So each
 block becomes a layer, :class:`WithBlock`, that switches gradients or
 autocast where the model runs now (:mod:`~depth_pruning.graph.export.blocks`).
-
-A model may ask whether autocast is on, and switch it off for a step only
-then. :func:`autocast_on_paper` lets an export record that step, although
-the trace itself runs in the number format of the weights.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import AbstractContextManager, contextmanager, nullcontext
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from typing import Any
 
 import torch
 from torch import nn
 from torch.fx import GraphModule
-from torch.overrides import TorchFunctionMode
 
 BLOCKS_META_KEY = "depth_pruning_blocks"
 """``node.meta`` key of a step in a fresh export, for the :class:`Block` of each block around it, the outermost first."""
@@ -90,52 +84,3 @@ class WithBlock(nn.Module):
     def extra_repr(self) -> str:
         """What the block switches."""
         return f"gradients={self.gradients}" if self.autocast is None else f"autocast={self.autocast}"
-
-
-def _nesting() -> int:
-    """How many ``with torch.autocast(...):`` blocks the running code is in."""
-    torch.autocast_increment_nesting()
-    return torch.autocast_decrement_nesting()
-
-
-class _CastsNothing(TorchFunctionMode):
-    """Keeps each call of PyTorch out of an autocast that is only on paper.
-
-    The blocks that the model itself opens work as written.
-    """
-
-    def __init__(self, kind: str):
-        super().__init__()
-        self.kind, self.outside = kind, _nesting()
-
-    def __torch_function__(self, call, types, args=(), kwargs=None):
-        if _nesting() > self.outside or not torch.is_autocast_enabled(self.kind):
-            return call(*args, **(kwargs or {}))
-        torch.set_autocast_enabled(self.kind, False)
-        try:
-            return call(*args, **(kwargs or {}))
-        finally:
-            torch.set_autocast_enabled(self.kind, True)
-
-
-@contextmanager
-def autocast_on_paper(device: torch.device, dtype: torch.dtype) -> Iterator[None]:
-    """Let the model find autocast switched on for *device*, while no call casts anything.
-
-    Autocast that casts to *dtype*, the number format of the weights,
-    changes nothing either, so the model's own code for autocast gives the
-    numbers that it gives without. An autocast that is on already stays.
-    """
-    kind = device.type
-    if not torch.amp.is_autocast_available(kind) or torch.is_autocast_enabled(kind):
-        yield
-        return
-    before = torch.get_autocast_dtype(kind)
-    torch.set_autocast_enabled(kind, True)
-    torch.set_autocast_dtype(kind, dtype)
-    try:
-        with _CastsNothing(kind):
-            yield
-    finally:
-        torch.set_autocast_enabled(kind, False)
-        torch.set_autocast_dtype(kind, before)
