@@ -94,7 +94,7 @@ Other causal language models may work, but none was tried.
 
 - **Addition groups only.** Each is the attention or the MLP branch of one decoder layer, so a layer holds two. The embedding and the output layer stay.
 - **One length.** The model is traced at 512 tokens and keeps that length, so the text is packed into full sequences without padding.
-- **Memory.** Tracing runs on the CPU, in float32, and holds the weights once. `pruner.model.to(device)` then moves the traced model.
+- **Memory.** Tracing runs on the CPU, in float32. It holds the weights once, and the output of the example twice to compare them. `pruner.model.to(device)` then moves the traced model.
 - **Qwen3.5 takes long,** because its linear attention runs in plain PyTorch here. Try it with `--calib-size 4 --eval-size 8` first.
 - **The traced model is checked** against the original on one sequence. A loss that differs by more than 0.01 stops the run.
 - **Attention heads.** The query, key and value projections are declared as one [custom root](../../docs/src/content/docs/guides/custom-roots.md) with `HeadUnit()`, so a removal that reaches them takes whole heads. Only `whole_branch_vs_parts.py` ranks them. Qwen3.5's gated query is left out, because it is twice as wide as its heads.

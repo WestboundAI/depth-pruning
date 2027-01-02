@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import fields, is_dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 import torch
 from torch.fx import GraphModule
@@ -21,6 +21,9 @@ from torch.utils._pytree import tree_leaves
 from depth_pruning.utils.example_run import example_call, gradients_kept, own_copy, restore_point, state_devices
 
 logger = logging.getLogger(__name__)
+
+_PART = 2**22
+"""How many numbers of two outputs are compared at a time."""
 
 
 def probe_compatibility(
@@ -77,6 +80,36 @@ def _tensors(output: Any) -> list[torch.Tensor]:
         elif is_dataclass(leaf) and not isinstance(leaf, type):
             tensors += _tensors([getattr(leaf, field.name) for field in fields(leaf)])
     return tensors
+
+
+def _in_parts(a: torch.Tensor, e: torch.Tensor) -> Iterator[tuple[torch.Tensor, torch.Tensor]]:
+    """The same part of both tensors at a time, of at most :data:`_PART` numbers each.
+
+    A part is a view, so nothing is copied. Only strided tensors are cut.
+    """
+    if a.numel() <= _PART or not a.layout == e.layout == torch.strided:
+        yield a, e
+        return
+    axis = next(axis for axis, size in enumerate(a.shape) if size > 1)
+    for halves in zip(a.chunk(2, axis), e.chunk(2, axis)):
+        yield from _in_parts(*halves)
+
+
+def _difference(a: torch.Tensor, e: torch.Tensor, rtol: float | None, atol: float | None) -> str | None:
+    """What ``assert_close`` says of *a* and *e*, or ``None`` if they are close.
+
+    It makes several tensors as large as the two it compares. For the logits
+    of a language model these can take more memory than the weights, so it
+    gets a part at a time, and both as a whole only to describe a difference.
+    """
+    def said(a: torch.Tensor, e: torch.Tensor) -> str | None:
+        try:
+            torch.testing.assert_close(a, e, rtol=rtol, atol=atol, equal_nan=True)
+        except AssertionError as exc:
+            return " ".join(line.strip() for line in str(exc).splitlines() if line.strip())
+        return None
+
+    return said(a, e) if any(said(*part) is not None for part in _in_parts(a, e)) else None
 
 
 def output_mismatch(
@@ -146,9 +179,7 @@ def output_mismatch(
             )
     for i, (a, e) in enumerate(zip(actual, expected)):
         rtol, atol = (None, None) if symbolic else _tolerance(e.dtype)  # None: PyTorch's own, for rounding
-        try:
-            torch.testing.assert_close(a, e, rtol=rtol, atol=atol, equal_nan=True)
-        except AssertionError as exc:
-            detail = " ".join(line.strip() for line in str(exc).splitlines() if line.strip())
-            return f"output {i} differs: {detail}"
+        difference = _difference(a, e, rtol, atol)
+        if difference is not None:
+            return f"output {i} differs: {difference}"
     return None
