@@ -64,7 +64,7 @@ from depth_pruning._types import (
     TORCH_POOLING, TORCH_DROPOUT, TORCH_RESHAPE,
 )
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 __all__ = [
     # Main API

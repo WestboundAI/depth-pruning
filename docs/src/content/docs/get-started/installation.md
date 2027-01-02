@@ -13,7 +13,7 @@ Install the library, and the extras for the examples that you want to run.
 ## With the examples
 
 ```bash
-git clone --branch v0.7.0 https://github.com/WestboundAI/depth-pruning.git
+git clone --branch v0.8.0 https://github.com/WestboundAI/depth-pruning.git
 cd depth-pruning
 python -m pip install -e ".[vision]"
 ```
