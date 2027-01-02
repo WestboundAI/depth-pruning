@@ -11,6 +11,7 @@ from depth_pruning.errors import TracingError
 from depth_pruning.graph.export import parity
 from depth_pruning.graph.export.builder import DynamoGraphBuilder
 from depth_pruning.graph.graph_builder import GraphBuilder
+from depth_pruning.graph.second_trace import TRACE_LOCK
 from depth_pruning.utils.example_run import gradients_kept, train_modes_kept
 
 logger = logging.getLogger(__name__)
@@ -35,7 +36,7 @@ def create_graph_builder(
     If no attempt succeeds, ``TracingError.failures`` lists the reasons.
     """
     model = builder_kwargs["model"]
-    with train_modes_kept(model), gradients_kept(model):
+    with TRACE_LOCK, train_modes_kept(model), gradients_kept(model):
         model.eval()
         return _traced_builder(graph_builder_cls, builder_kwargs, output_transform, dynamic_shapes)
 

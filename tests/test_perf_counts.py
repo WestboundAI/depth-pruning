@@ -46,7 +46,7 @@ BOUNDS = {
         "step": {"DepGraphHelper": 1, "analysis_signature": 1, "recompile": 1},
     },
     "qwen3": {
-        "build": {"discover_rmsnorm_types": 5, "export": 1, "unflatten": 1, "exported_module": 1,
+        "build": {"discover_rmsnorm_types": 5, "export": 2, "unflatten": 1, "exported_module": 1,
                   "recompile": 4},
         "rank": {"build_dependency": 1, "get_pruning_group": 8, "channel_scores": 16,
                  "DepGraphHelper": 26, "analysis_signature": 2,
@@ -54,7 +54,7 @@ BOUNDS = {
         "step": {"DepGraphHelper": 1, "analysis_signature": 1, "recompile": 1},
     },
     "qwen3-additions": {
-        "build": {"discover_rmsnorm_types": 5, "export": 1, "unflatten": 1, "exported_module": 1,
+        "build": {"discover_rmsnorm_types": 5, "export": 2, "unflatten": 1, "exported_module": 1,
                   "recompile": 4},
         "rank": {"discover_in_context": 1, "analysis_signature": 2,
                  "discover_transforms": 1, "discover_custom": 1},

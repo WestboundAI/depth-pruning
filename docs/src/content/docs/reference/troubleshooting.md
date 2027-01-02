@@ -66,7 +66,6 @@ Neither tracer could follow the model. The message holds the reason of each. The
 - **`Found … DynamicCache … in output`:** the model returns more than one tensor. Pick one with `output_transform`, as in the same section.
 - **`takes another way when 'mask' is None`:** for `torch.fx`, the example must give every optional input that `forward` checks. `torch.export` also traces the model without it, unless you pass `graph_builder_cls=dp.GraphBuilder`.
 - **`does not reproduce the model`:** the traced model gave another output on the example. See [what a trace leaves out](#the-traced-model-behaves-differently).
-- **`argument 'input' must be Tensor, not tuple`:** `torch.export` cannot follow a layer inside a `torch.no_grad()` or `torch.autocast()` block. [Take the block out](#the-traced-model-behaves-differently).
 - **An `if` that depends on values,** such as `if x.sum() > 0`, stops both. Write the model without it, or prune only the part before or after it:
 
 ```python
@@ -84,8 +83,9 @@ Run the whole `model` inside `forward_fn` so the loss includes the layers after 
 
 The pruner compares the traced model with yours on the example. Before pruning, compare them on other inputs too, in evaluation mode. A trace leaves out these parts of `forward`:
 
-- **`torch.no_grad()` and `torch.autocast()` blocks,** with `torch.fx`. Layers in a `no_grad` block then get gradients. Write `self.layer(x).detach()` instead, and put `autocast` around the call of the model.
-- **What runs only in training,** such as an extra output behind `if self.training`. Dropout and batch normalization still follow `pruner.model.train()`.
+- **`torch.no_grad()` and `torch.autocast()` blocks,** with `torch.fx`. Layers in a `no_grad` block then get gradients. `graph_builder_cls=dp.DynamoGraphBuilder` keeps the blocks, but it prunes no layer inside them.
+- **What runs only in training,** such as an extra output behind `if self.training`. Dropout and batch normalization still follow `pruner.model.train()`, except inside the blocks that `DynamoGraphBuilder` keeps.
+- **What runs only under `torch.autocast` or only on another device,** such as an extra `detach()` behind an `if`. The trace follows the example. FP16 can take a branch that BF16 does not take. The tracer warns where it finds one, but it can miss one, so compare both models under FP16 before you use it.
 - **What it keeps on the model,** such as `self.last = x`. Updates of a buffer stay with `graph_builder_cls=dp.DynamoGraphBuilder`.
 
 ## Guard failed
@@ -98,17 +98,27 @@ The pruner compares the traced model with yours on the example. Before pruning, 
 
 Automatic shape inference applies to a single positional tensor. It allows a variable batch size for 4D floating-point images and variable batch and sequence lengths for 2D token IDs. For other inputs, pass an explicit `dynamic_shapes` specification to `DepthPruner`. If dynamic export fails, the tracer can fall back to fixed sizes. Check the traced model at the sizes you plan to use.
 
-## Tensor device mismatch, Tensor dtype mismatch
+## Expected m1 and m2 to have the same dtype
 
-> Tensor device mismatch! Expected: cpu, Got: cuda:0
+> expected m1 and m2 to have the same dtype, but got: float != c10::BFloat16
 
-> Tensor dtype mismatch! Expected: Float, Got: c10::BFloat16
+> mat1 and mat2 must have the same dtype, but got Float and BFloat16
 
-`torch.export`, which traces the language models, writes the device and the number format of the example into the graph.
+The weights got another number format after you made the pruner, for example with `pruner.model.to(torch.bfloat16)`. `torch.export`, which traces the language models, writes the first one into the graph.
 
-- **Device:** move the model and the example first, and then make the pruner. The [language example](../../../../../examples/llms/README.md) traces on the CPU to save memory, and `move_traced` in its [`runner.py`](../../../../../examples/llms/runner.py) moves the finished graph.
-- **Number format:** this comes from `torch.autocast` around the model. Train in float32 instead. With Transformers 5.27.1, `autocast` also works for Qwen2, Qwen3 and Llama, but not for Qwen3.5.
-- **Weights in bfloat16,** loaded before you make the pruner, avoid the message too and save memory. Use them to prune and to measure, not to fine-tune: they round small updates away. At a learning rate of 2e-5, three quarters of the weights of Qwen3-0.6B do not move.
+- **For mixed precision,** keep the weights in float32 and run the model inside `torch.autocast`.
+- **For weights in bfloat16,** load them that way, and then make the pruner. They save memory. Use them to prune and to measure, not to fine-tune: they round small updates away. At a learning rate of 2e-5, three quarters of the weights of Qwen3-0.6B do not move.
+
+`Tensor device mismatch!` and `Tensor dtype mismatch!` have two causes:
+
+- **Version 0.7.0** could not move a traced language model or run it inside `torch.autocast`. Update the library and make the pruner again.
+- **A file from `torch.export.save`** can be tied to the device and the number format of its export. Export the model again where you use it.
+
+## A CPU constant moved to the GPU
+
+Both tracers can store a constant such as `torch.tensor([1., 2.], device="cpu")` as a buffer. Moving `pruner.model` to a GPU moves that buffer too, even before you save the model. An explicit `x.to("cpu")` still runs on the CPU.
+
+If a value must stay on the CPU, pass it as an input and keep that input on the CPU when you move the model.
 
 ## StalePruningDecision
 

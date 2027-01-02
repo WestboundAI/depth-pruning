@@ -27,12 +27,14 @@ from depth_pruning.graph.ops import (
     CONVERSION_METHODS,
     LAYOUT_NAMES,
     MULTIPLICATION_NAMES,
+    data_inputs,
     is_reshape,
     is_structural_passthrough_target,
     splits_axis,
     target_name,
     tensor_shape,
 )
+from depth_pruning.graph.with_blocks import WithBlock
 
 
 class NodeKind(Enum):
@@ -49,7 +51,7 @@ class NodeKind(Enum):
     """
 
     INLINED_COUPLED_SCOPE = auto()
-    """``call_function`` inside an inlined coupled module's scope.
+    """``call_function`` or ``with`` block inside an inlined coupled module's scope.
 
     ``torch.export`` flattens modules such as ``Qwen3RMSNorm`` into
     aten ops; the original module's FQN is preserved in each node's
@@ -125,6 +127,19 @@ def innermost_stack_fqn(node: Node) -> str | None:
     if isinstance(last, str):
         return last
     return None
+
+
+def free_path(gm: GraphModule, owner: str | None, name: str) -> str:
+    """Where a new layer *name* of the module *owner* goes: the first such name there that nothing has yet."""
+    try:
+        parent = gm.get_submodule(owner or "")
+    except AttributeError:  # the module holds no layer of its own, so the graph has no place for it yet
+        parent = None
+    path, index = name, 0
+    while hasattr(parent, path):
+        index += 1
+        path = f"{name}_{index}"
+    return f"{owner}.{path}" if owner else path
 
 
 # Chain classifier
@@ -228,6 +243,8 @@ class ChainClassifier:
                 return NodeKind.BOUNDARY
             if self._type_in(target, (nn.Identity,)):
                 return NodeKind.IDENTITY
+            if self._type_in(target, (WithBlock,)) and self.is_coupled_fqn(innermost_stack_fqn(node)):
+                return NodeKind.INLINED_COUPLED_SCOPE
             return NodeKind.EXTERNAL
 
         if op == "call_function":
@@ -359,7 +376,7 @@ class ChainClassifier:
         preds: list[Node] = []
         seen: set[int] = set()
         for node in scope:
-            for pred in node.all_input_nodes:
+            for pred in data_inputs(node):
                 if pred in scope:
                     continue
                 if id(pred) in seen:

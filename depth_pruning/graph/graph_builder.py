@@ -26,6 +26,7 @@ from depth_pruning._types import TORCH_POOLING, TORCH_RESHAPE, discover_dropout_
 from depth_pruning.graph.addition.adapters import call_effects, changes_in_place
 from depth_pruning.graph.dependency import trace_dependency_graph
 from depth_pruning.graph.detach import attach_layer_reads, find_layer_reads
+from depth_pruning.graph.devices import DeviceFinder, names
 from depth_pruning.graph.dropout import dropout_calls_to_layers
 from depth_pruning.graph.fx_grouping import FxGroupBuilder
 from depth_pruning.graph.merge_handlers import ElementWiseHandler
@@ -39,15 +40,18 @@ from depth_pruning.graph.ops import (
     SHAPE_META_KEY,
     cat_dim,
     cat_dim_slot,
+    data_inputs,
     is_foreign,
     is_shape_query,
     operands,
     tensor_rank,
     tensor_shape,
 )
+from depth_pruning.graph.second_trace import Way, another_name, explain, follow
 from depth_pruning.graph.taps import tap_nodes
+from depth_pruning.graph.with_blocks import WithBlock
 from depth_pruning.utils.example_run import (
-    example_call, example_run, interpret_example, restore_point, state_devices, train_modes_kept,
+    example_call, example_run, home, interpret_example, moved_along, restore_point, state_devices, train_modes_kept,
 )
 
 if TYPE_CHECKING:
@@ -158,7 +162,7 @@ def statements_to_results(gm: GraphModule) -> None:
     changed = False
     for node in order:
         effects = call_effects(node, gm)
-        if len(effects.writes) == 1 and effects.aliases == effects.writes:  # it returns what it wrote
+        if len(effects.writes) == 1 and effects.aliases == effects.writes and not effects.one_each:  # it returns these
             [written] = effects.writes
             changed |= bool(written.replace_all_uses_with(node, delete_user_cb=lambda user: order[user] > order[node]))
     if changed:
@@ -386,7 +390,7 @@ def note_broadcasts(gm: GraphModule, call: tuple[tuple, dict]) -> None:
         _record_example(gm, call)
     constants: set[Node] = set()
     for node in gm.graph.nodes:
-        if node.op != "placeholder" and constants.issuperset(node.all_input_nodes):
+        if node.op != "placeholder" and constants.issuperset(data_inputs(node)):
             constants.add(node)
     for merge in merges:
         shape = tensor_shape(merge)
@@ -437,6 +441,8 @@ class GraphBuilder:
         self.model = model
         self.example_inputs = example_inputs
         self.example_call = example_call(example_inputs, example_kwargs)
+        #: The device and the number format that the model has while it is traced.
+        self.traced_home = home(model, self.example_call)
 
         self._dep_graph_args = dict(dep_graph_args)
         if self._dep_graph_args.get("forward_fn") is None:
@@ -469,6 +475,10 @@ class GraphBuilder:
         self.name_to_module: dict[str, Module] = {}
         self.model_modules: set[Module] = set()
 
+    def moved(self, inputs: Any) -> Any:
+        """*inputs* that were given for the trace, as the traced model takes them on the device where it is now."""
+        return moved_along(inputs, self.traced_home, home(self.fx_graph or self.model, inputs))
+
     # Dependency-graph building
 
     @property
@@ -488,13 +498,13 @@ class GraphBuilder:
             fx = self.fx_graph
             if fx is not None:
                 if self._layer_reads is None or self._layer_reads[0] != self.version:
-                    self._layer_reads = (self.version, find_layer_reads(fx, self.example_call))
+                    self._layer_reads = (self.version, find_layer_reads(fx, self.moved(self.example_call)))
                 traced, forward = attach_layer_reads(fx, self._layer_reads[1]), self._dep_graph_args["forward_fn"]
                 dep_args = {**self._dep_graph_args, "model": fx,
                             "forward_fn": lambda _model, inputs: forward(traced, inputs)}
             else:
                 dep_args = self._dep_graph_args
-            model, inputs = dep_args["model"], dep_args["example_inputs"]
+            model, inputs = dep_args["model"], self.moved(dep_args["example_inputs"])
             with example_run(model, inputs) as copied:
                 self._dep_graph = trace_dependency_graph(**{**dep_args, "example_inputs": copied})
         return self._dep_graph
@@ -563,19 +573,38 @@ class GraphBuilder:
                 raise TraceError(
                     f"forward takes another way when {' or '.join(map(repr, absent))} is None, as in the example call; "
                     "a symbolic trace takes the way of an argument that is given")
-            return GraphModule(self.model, graph, type(self.model).__name__)
+            traced = GraphModule(self.model, graph, type(self.model).__name__)
+            if names(traced, self.traced_home[0]):
+                self._follow_devices(traced, restore)
+            return traced
         finally:
             restore()
 
+    def _follow_devices(self, traced: GraphModule, restore: Callable[[], None]) -> None:
+        """Let the calls of *traced* read their device where ``forward`` asks a tensor of the model for it.
+
+        A symbolic trace writes such a device down. What ``forward`` asks an input or a result stays a question.
+        """
+        def again(way: Way) -> GraphModule:
+            restore()
+            with way.taken():
+                return GraphModule(self.model, self._trace_forward())
+
+        device = self.traced_home[0]
+        if explain(traced, [Way(self.traced_home, another_name(device), None)], again):
+            args, kwargs = self.example_call
+            follow(traced, DeviceFinder(traced, device, inspect.signature(traced.forward).bind(*args, **kwargs).arguments))
+            traced.recompile()
+
     def _trace_forward(self, concrete_args: dict[str, None] | None = None) -> Graph:
-        """The symbolic trace of ``forward``.
+        """The symbolic trace of ``forward``, in which dropout and the blocks of an exported model stay one call each.
 
         A graph module names the class of its tracer, and a saved one needs
-        that class to load. So the rule for dropout goes on a plain ``Tracer``.
+        that class to load. So these rules go on a plain ``Tracer``.
         """
-        tracer = Tracer()
+        tracer, whole = Tracer(), (*self._dropout_types, WithBlock)
         is_leaf = tracer.is_leaf_module
-        tracer.is_leaf_module = lambda module, name: type(module) in self._dropout_types or is_leaf(module, name)
+        tracer.is_leaf_module = lambda module, name: type(module) in whole or is_leaf(module, name)
         return tracer.trace(self.model, concrete_args)
 
     def normalize_traced_graph(self, gm: GraphModule) -> None:
@@ -688,7 +717,8 @@ class GraphBuilder:
         return self._example_tensors[1]
 
     def _run_example(self) -> None:
-        self._example_tensors = (self.version, self.rollbacks), _record_example(self.fx_graph, self.example_call)
+        call = self.moved(self.example_call)
+        self._example_tensors = (self.version, self.rollbacks), _record_example(self.fx_graph, call)
 
     def refresh_code(self) -> None:
         """Recompile the model if a graph patch left its code stale.

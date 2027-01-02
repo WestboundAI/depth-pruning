@@ -21,7 +21,8 @@ network.eval()
 
 - **Make the optimizer after the last removal.** A removal replaces parameters, and an older optimizer would go on training the ones that are gone.
 - **Training mode.** The pruner traces in evaluation mode. Calling `train()` reactivates dropout and stochastic depth layers. It cannot restore code omitted during tracing, such as an extra output behind `if self.training` or attention dropout whose rate was fixed at zero.
-- **Language models:** move the model to its device before you make the pruner, and [fine-tune in float32](../reference/troubleshooting.md#tensor-device-mismatch-tensor-dtype-mismatch). Traced [as in the example](../prune-your-model/your-own-model.md#2-describe-the-inputs-and-the-output), they return logits alone. The traced graph has no `generate()`, `config` or `save_pretrained()`. For greedy decoding, append one token at a time with `ids = torch.cat([ids, network(ids)[:, -1:].argmax(-1)], dim=1)`.
+- **On a GPU**, move the traced model with `pruner.model.to(device)` before or after pruning. Pass [constants that must stay on the CPU](../reference/troubleshooting.md#a-cpu-constant-moved-to-the-gpu) as inputs. For mixed precision, use `torch.autocast` and [keep the weights in float32](../reference/troubleshooting.md#expected-m1-and-m2-to-have-the-same-dtype). CUDA remains untested.
+- **Language models,** traced [as in the example](../prune-your-model/your-own-model.md#2-describe-the-inputs-and-the-output), return logits alone. The traced graph has no `generate()`, `config` or `save_pretrained()`. For greedy decoding, append one token at a time with `ids = torch.cat([ids, network(ids)[:, -1:].argmax(-1)], dim=1)`.
 
 ## Save and load
 
@@ -29,6 +30,7 @@ network.eval()
 |---|---|---|
 | Loads with PyTorch alone | No. It needs the library that the model came from, and Depth Pruning for all but the classifiers | Yes |
 | Input sizes | As flexible as before | Fixed, except those that you name |
+| Another device or `torch.autocast` | Yes | Not with every model. Export it again there |
 | Can be trained further | Yes | Yes, but without `train()` and `eval()`, and batch norm keeps its statistics |
 
 Prune first, then save. Pruning a loaded model again works for classifiers, but not for language models.

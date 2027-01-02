@@ -1,4 +1,4 @@
-"""The language model example's runner on small random models: moving a traced model, and the gradients of weight Taylor."""
+"""The language model example's runner on small random models: where the pruner works, and the gradients of weight Taylor."""
 import pytest
 import torch
 
@@ -11,18 +11,18 @@ from llms.utils.dataset_utils import as_batches  # noqa: E402
 from tests.helpers.qwen import tiny_language_model  # noqa: E402
 
 
-def _batches() -> list:
-    return as_batches([torch.randint(0, 64, (1, 16), generator=torch.Generator().manual_seed(i)) for i in range(2)], "cpu")
+def _batches(device="cpu") -> list:
+    return as_batches([torch.randint(0, 64, (1, 16), generator=torch.Generator().manual_seed(i)) for i in range(2)], device)
 
 
 @pytest.mark.parametrize("family", ["Qwen2", "Qwen3", "Qwen3_5", "Llama"])
-def test_a_traced_model_moves_with_the_devices_that_export_wrote_into_it(family):
-    """The meta device runs shapes only, yet it refuses a tensor that a literal left on the CPU."""
-    model, batches = tiny_language_model(family), _batches()
+def test_the_pruner_works_where_the_text_is(family):
+    """The model is loaded and traced on the CPU, and the text is on the GPU if there is one."""
+    device = torch.accelerator.current_accelerator() if torch.accelerator.is_available() else torch.device("cpu")
+    model, batches = tiny_language_model(family), _batches(device)
     size = parameter_count(model)
     graph = runner.build_pruner(model, batches).model
-    runner.move_traced(graph, "meta")
-    assert graph(batches[0]["input_ids"].to("meta")).device.type == "meta"
+    assert graph(batches[0]["input_ids"]).device.type == device.type
     assert parameter_count(graph) == size  # tied weights stay tied
 
 

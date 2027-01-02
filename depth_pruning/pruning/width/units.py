@@ -35,6 +35,7 @@ from depth_pruning.errors import InvalidWidthPlan
 from depth_pruning.graph.chain_walk import channel_split_after, first_data_predecessor, reshapes_after
 from depth_pruning.graph.channel_check import Cut, misread, places_gone
 from depth_pruning.graph.dependency import dependency_group, governing_units, out_channel_axis
+from depth_pruning.graph.ops import tells_place
 from depth_pruning.pruning.width import selection
 from depth_pruning.pruning.width.plans import (
     ChannelSelection,
@@ -207,7 +208,8 @@ def _cuts(pruner: DepthPruner, cascade: Group) -> dict[Node, Cut]:
             continue  # An activation has no width of its own.
         if isinstance(target, torch.nn.Parameter):
             name = dg._param_to_name[target]
-            nodes = [node for node in pruner._fx_graph.graph.nodes if node.op == "get_attr" and node.target == name]
+            nodes = [node for node in pruner._fx_graph.graph.find_nodes(op="get_attr", target=name)
+                     if not tells_place(node)]
             axis = dg.module2node[target].pruning_dim % target.dim() - target.dim()
         elif target in pruner.module_to_name:
             name = pruner.module_to_name[target]

@@ -9,10 +9,11 @@ repetition dominated profiles (:data:`COUNTED`):
 - RMSNorm discovery and the discovery of each root kind;
 - the external-edit guards;
 - the steps of a ``torch.export`` trace;
-- GraphModule recompiles.
+- recompiles of a graph that holds weights.
 
-What ``torch.export`` calls inside those steps is left out: how often it
-recompiles depends on the versions of PyTorch and Transformers.
+What ``torch.export`` calls inside those steps is left out, and so are the
+small graphs without weights, which are the steps of a ``with`` block: how
+many there are depends on the versions of PyTorch and Transformers.
 
 :func:`assert_exact_counts` compares the counts of a test's public calls
 with its bounds. ``tests/test_perf_counts.py`` bounds the built-in scorers;
@@ -69,6 +70,12 @@ def _inside_export(frame) -> bool:
     return False
 
 
+def _without_weights(frame) -> bool:
+    """Whether *frame* compiles a graph module that holds no weights."""
+    return frame.f_code is torch.fx.GraphModule.recompile.__code__ and not any(
+        True for _ in frame.f_locals["self"].parameters())
+
+
 class CallCounter:
     """Count calls to :data:`COUNTED` made on this thread inside the ``with`` block."""
 
@@ -79,7 +86,7 @@ class CallCounter:
     def _profile(self, frame, event, arg):
         if event == "call":
             name = self.names.get(frame.f_code)
-            if name is not None and not _inside_export(frame.f_back):
+            if name is not None and not _inside_export(frame.f_back) and not _without_weights(frame):
                 self.counts[name] += 1
 
     def __enter__(self):

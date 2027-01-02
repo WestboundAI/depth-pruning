@@ -14,14 +14,33 @@ from typing import Any, Callable
 
 import torch
 from torch.fx import GraphModule
-from torch.nn import Module
+from torch.nn import Module, Parameter
+from torch.overrides import TorchFunctionMode
 
-from depth_pruning.graph.dropout import erase_copies, recorded_by_export
+from depth_pruning.graph.devices import DeviceFinder
+from depth_pruning.graph.dropout import erase_views, recorded_by_export
 from depth_pruning.graph.export import flatten, guards, parity, patches
+from depth_pruning.graph.export.blocks import blocks_to_layers, unpack_blocks
 from depth_pruning.graph.graph_builder import GraphBuilder
+from depth_pruning.graph.ops import every_graph
+from depth_pruning.graph.second_trace import Way, explain, follow, record_layout, ways
 from depth_pruning.utils.example_run import restore_point, state_devices
 
 logger = logging.getLogger(__name__)
+
+
+class _SharedWeights(TorchFunctionMode):
+    """Let ``unflatten`` share the model's weights instead of copying each one.
+
+    The flat graph takes its weights from the model itself, so the copies
+    would only hold memory. Buffers and constants are still copied, because
+    the graph keeps its constants, and one can alias a buffer of the model.
+    """
+
+    def __torch_function__(self, call, types, args=(), kwargs=None):
+        if call is torch.Tensor.clone and isinstance(args[0], Parameter):
+            return args[0].detach()
+        return call(*args, **(kwargs or {}))
 
 
 class DynamoGraphBuilder(GraphBuilder):
@@ -184,23 +203,33 @@ class DynamoGraphBuilder(GraphBuilder):
         *,
         restore: Callable[[], None],
     ) -> GraphModule | None:
-        """Run the full export → unflatten → flatten pipeline."""
-        def export(**kwargs: Any) -> torch.export.ExportedProgram:
+        """Run the full export → unflatten → flatten pipeline.
+
+        The model is exported once more in another :class:`Way`, to see which
+        devices and number formats in the first export follow a tensor.
+        If BF16 leaves a dtype read unexplained, FP16 can disambiguate it.
+        """
+        def export(way: Way | None = None, **kwargs: Any) -> torch.export.ExportedProgram:
             try:
                 args, keywords = self.example_call
                 if strip_prefix and "dynamic_shapes" in kwargs:
                     kwargs["dynamic_shapes"] = guards.wrapper_shapes(
                         self._original_model, model_to_export, self.example_call, kwargs["dynamic_shapes"],
                     )
-                with recorded_by_export(self._original_model, self._dropout_types):
+                with way.taken() if way else record_layout(), \
+                        recorded_by_export(self._original_model, self._dropout_types):
                     program = torch.export.export(model_to_export, args, kwargs=keywords, **kwargs)
-                erase_copies(program)
+                erase_views(program)
+                if way is None:
+                    patches.erase_metadata_checks(program)
+                unpack_blocks(program.graph_module, device)
                 return program
             finally:
                 # Exported constants can alias the model's buffers. Restore
                 # them before unflatten clones values or a retry reads them.
                 restore()
 
+        device = self.traced_home[0]
         export_kwargs: dict[str, Any] = {"strict": False}
         if self._dynamic_shapes is not None:
             export_kwargs["dynamic_shapes"] = self._dynamic_shapes
@@ -213,8 +242,9 @@ class DynamoGraphBuilder(GraphBuilder):
                 logger.info(
                     "DynamoGraphBuilder: retrying torch.export with static shapes"
                 )
+                export_kwargs = {"strict": False}
                 try:
-                    ep = export(strict=False)
+                    ep = export(**export_kwargs)
                 except Exception as exc2:
                     logger.warning(
                         "DynamoGraphBuilder: static-shape retry also failed: %s",
@@ -226,10 +256,13 @@ class DynamoGraphBuilder(GraphBuilder):
             else:
                 return None
 
+        explain(ep.graph_module, ways(self.traced_home), lambda way: export(way, **export_kwargs).graph_module)
+
         try:
             from torch.export import unflatten
 
-            uf = unflatten(ep)
+            with _SharedWeights():
+                uf = unflatten(ep)
         except Exception as exc:
             logger.warning("DynamoGraphBuilder: unflatten failed: %s", exc)
             self.trace_failures.append(f"unflatten: {type(exc).__name__}: {exc}")
@@ -242,6 +275,12 @@ class DynamoGraphBuilder(GraphBuilder):
                 strip_prefix=strip_prefix,
                 leaf_types=self._leaf_types,
             )
+            for gm in every_graph(flat_gm):
+                places = DeviceFinder(gm, device)
+                follow(gm, places)
+                blocks_to_layers(gm, places)
+                if gm is not flat_gm:  # a branch of torch.cond
+                    gm.recompile()
             guards.preserve_input_constraints(flat_gm, ep)
         except Exception as exc:
             logger.warning("DynamoGraphBuilder: flatten failed: %s", exc)

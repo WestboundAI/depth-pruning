@@ -9,8 +9,7 @@ Find the groups your model can lose, then rank and remove them one at a time.
 ```python
 import depth_pruning as dp
 
-# model is your network, and x an example input.
-# Both are on the device that you want to use.
+# model is your network, and x an example input on the same device.
 pruner = dp.DepthPruner(model, x, excluded={"head"})
 ```
 

@@ -51,7 +51,7 @@ from torch.utils._python_dispatch import TorchDispatchMode
 from torch.utils._pytree import tree_flatten, tree_leaves, tree_map, tree_map_only, tree_unflatten
 
 from depth_pruning._types import TORCH_ACTIVATIONS, hands_input_on
-from depth_pruning.graph.ops import SPLIT_TARGETS, is_foreign
+from depth_pruning.graph.ops import SPLIT_TARGETS, data_inputs, is_foreign, reads_type
 from depth_pruning.utils.example_run import rng_restore_point, state_devices, train_modes_kept
 
 Places = tuple[int, tuple[int, ...]]
@@ -235,6 +235,11 @@ def _is_elementwise(target: Any, args: tuple[Any, ...], kwargs: tuple[tuple[str,
     return _is_pointwise(target if callable(target) else getattr(torch.Tensor, target), *args, **kwargs)
 
 
+def _stand_in(value: Node) -> Any:
+    """What takes the place of *value* in the arguments of a call: a tensor, or what a tensor answers."""
+    return value.target(torch.zeros(2), value.args[1]) if reads_type(value) else _TENSOR
+
+
 def _keeps_places(node: Node, modules: Mapping[str, nn.Module]) -> bool:
     """Whether the call *node* hands its input on, or changes each number by itself."""
     if node.op == "call_module":
@@ -244,7 +249,7 @@ def _keeps_places(node: Node, modules: Mapping[str, nn.Module]) -> bool:
         return _is_pointwise(layer, torch.zeros(2))
     if is_foreign(node):
         return False
-    args, kwargs = map_arg((node.args, node.kwargs), lambda _: _TENSOR)
+    args, kwargs = map_arg((node.args, node.kwargs), _stand_in)
     try:
         return _is_elementwise(node.target, tuple(args), tuple(kwargs.items()))
     except TypeError:  # It takes a list.
@@ -261,7 +266,8 @@ def _to_try(modules: Mapping[str, nn.Module], cuts: Mapping[Node, Cut]) -> set[N
     nodes = [node for node, cut in cuts.items() if cut.made]
     reached = set(nodes)
     for node in nodes:  # The list grows by what reads them.
-        new = [user for user in node.users if user not in cuts and user.op != "output" and user not in reached]
+        new = [user for user in node.users
+               if user not in cuts and user.op != "output" and user not in reached and not reads_type(user)]
         nodes += new
         reached.update(new)
     parts: dict[Node, list[Node]] = {}
@@ -270,13 +276,13 @@ def _to_try(modules: Mapping[str, nn.Module], cuts: Mapping[Node, Cut]) -> set[N
             continue
         part = parts[start] = [start]
         for node in part:  # It grows by what its calls read, and by the calls that read it.
-            near = [user for user in node.users if user not in cuts] + ([] if node in cuts else node.all_input_nodes)
+            near = [user for user in node.users if user not in cuts] + ([] if node in cuts else data_inputs(node))
             for other in near:
                 if other in reached and other not in parts:
                     parts[other] = part
                     part.append(other)
     nodes = [node for node in nodes if node not in cuts and not (
-        reached.issuperset(node.all_input_nodes) and _keeps_places(node, modules))]
+        reached.issuperset(data_inputs(node)) and _keeps_places(node, modules))]
     asked: set[Node] = set()
     for node in nodes:  # A norm has its channels on the axis on which it reads them.
         if node not in asked:

@@ -16,8 +16,10 @@ from torch.fx import GraphModule, Node
 from depth_pruning._types import hands_input_on, is_forward_conv, is_linear, is_torch_norm
 from depth_pruning.graph.ops import (
     ADDITION_TARGETS, EFFECTS_META_KEY, INPLACE_OPERATORS, LIST_VIEW_METHODS, MULTIPLICATION_NAMES,
-    UPSAMPLING_NAMES, VIEW_FUNCTIONS, VIEW_METHODS, VIEWS_OF_EACH, VIEWS_OF_ONE, is_foreign, operands, target_name,
+    UPSAMPLING_NAMES, VIEW_FUNCTIONS, VIEW_METHODS, VIEWS_OF_EACH, VIEWS_OF_ONE, is_foreign, limit, operands,
+    reads_device, target_name,
 )
+from depth_pruning.graph.with_blocks import WithBlock
 
 from .spec import TensorContract, promote_dtypes
 
@@ -32,7 +34,8 @@ class StorageEffects:
     ``alias_list`` marks a list result whose elements alias the inputs
     (``split``); the walk follows such a list only through ``getitem``.
     ``one_each`` marks a list whose element ``i`` aliases ``aliases[i]``
-    alone (``broadcast_tensors``).
+    alone (``broadcast_tensors``). If that is the node itself, the element
+    has storage of its own.
     """
 
     writes: tuple[Node, ...] = ()
@@ -190,9 +193,31 @@ def _effects(node: Node) -> StorageEffects:
     return _NO_EFFECTS
 
 
+def _block_effects(node: Node, body: GraphModule) -> StorageEffects:
+    """Effects of a ``with`` block: what its steps in *body* write, and what each of its results holds."""
+    inputs = (step for step in body.graph.nodes if step.op == 'placeholder')
+    given = {step: value for step, value in zip(inputs, node.args) if isinstance(value, Node)}
+    held: dict[Node, tuple[Node, ...]] = {}
+    written: list[Node] = []
+    for step in body.graph.nodes:
+        if step.op == 'output':
+            continue
+        effects = call_effects(step, body)
+        held[step] = held_tensors(step, effects, held)
+        if effects.unsupported or not held[step]:
+            return StorageEffects(unsupported=effects.unsupported or 'a step of it may alias more than one tensor')
+        written += [given[tensor] for value in effects.writes for tensor in held[value] if tensor in given]
+    [results] = next(iter(reversed(body.graph.nodes))).args
+    aliases = [given.get(tensor, node) for result in results for tensor in held[result]]
+    return StorageEffects(tuple(dict.fromkeys(written)), tuple(aliases) if {*aliases} - {node} else (), one_each=True)
+
+
 def call_effects(node: Node, model: nn.Module) -> StorageEffects:
     """The effects of the call *node* in *model*, without the adapters that an addition policy adds."""
-    if node.op == 'call_module' and getattr(model.get_submodule(node.target), 'inplace', False):
+    module = model.get_submodule(node.target) if node.op == 'call_module' else None
+    if isinstance(module, WithBlock):
+        return _block_effects(node, module.body)
+    if getattr(module, 'inplace', False):
         return _first_arg_effects(node, write=True)
     return _effects(node)
 
@@ -328,6 +353,8 @@ def builtin_operation(node, ctx):
             return Operation('pool')
         if isinstance(module, (nn.Flatten, nn.Unflatten)):
             return Operation(effects=lambda node, ctx: StorageEffects(aliases=tuple(node.all_input_nodes)))
+        if isinstance(module, WithBlock):
+            return Operation(effects=lambda node, ctx: call_effects(node, ctx.model))
         if isinstance(module, nn.Embedding):
             return Operation()
         # Existing registered transforms may have custom implementations. Their
@@ -409,8 +436,10 @@ def _converted(node, name, x, args, kw):
     for raw, value in targets:
         if isinstance(value, TensorContract) and name in ('to', 'type_as'):
             dtype, device = value.dtype, value.device
-        elif isinstance(raw, Node):
-            return None
+        elif isinstance(raw, Node) and not isinstance(value, torch.dtype):
+            if value is None or not reads_device(raw):
+                return None
+            device = value
         elif isinstance(value, torch.dtype):
             dtype = value
         elif isinstance(value, (str, torch.device)):
@@ -536,7 +565,9 @@ def infer_contract(node, ctx):
     x = args[0] if args else kw.get('input', kw.get('self'))
     module = ctx.module(node.target) if node.op == 'call_module' else None
     if node.target is getattr and len(args) == 2 and isinstance(x, TensorContract):
-        return x.shape if args[1] == 'shape' else None
+        return {'shape': x.shape, 'dtype': x.dtype, 'device': x.device}.get(args[1])
+    if node.target is limit and isinstance(x, TensorContract):
+        return limit(x, args[1])
     if node.target is operator.getitem and not isinstance(x, TensorContract):
         try:
             return x[args[1]]

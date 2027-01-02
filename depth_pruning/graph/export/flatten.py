@@ -19,6 +19,8 @@ from torch.fx import Graph, GraphModule, Node
 from torch.nn import Module
 
 from depth_pruning._types import is_training_only
+from depth_pruning.graph.ops import leaves
+from depth_pruning.graph.second_trace import SEEN_META_KEY, seen_of_layer
 
 _LATER_CALL = re.compile(r"@\d+")
 """What ``unflatten`` adds to a module's name for a later call that computes something else."""
@@ -71,20 +73,31 @@ def flatten_module_graph(
             node_map[id(node)] = new_ph
 
     multi_output: dict[int, list[Node]] = {}
+    lent: list[tuple[Module, str]] = []
+    flat_gm = None
 
-    # Recursively inline
-    out_nodes = _inline_subgraph(
-        uf_module, "", flat_graph, node_map, strip_prefix,
-        original_model, multi_output, leaf_types,
-    )
+    try:
+        # Recursively inline
+        out_nodes = _inline_subgraph(
+            uf_module, "", flat_graph, node_map, strip_prefix,
+            original_model, multi_output, leaf_types, lent,
+        )
 
-    # Output
-    if out_nodes:
-        out = out_nodes[0] if len(out_nodes) == 1 else tuple(out_nodes)
-        flat_graph.output(out)
+        # Output
+        if out_nodes:
+            out = flat_graph.output(out_nodes[0] if len(out_nodes) == 1 else tuple(out_nodes))
+            result = uf_module.graph.output_node()
+            if len(leaves(out)) == len(leaves(result)):
+                out.meta = dict(result.meta)
 
-    flat_graph.lint()
-    return GraphModule(original_model, flat_graph)
+        flat_graph.lint()
+        flat_gm = GraphModule(original_model, flat_graph)
+        return flat_gm
+    finally:  # The graph module has its own references, except in the modules that it shares.
+        shared = set() if flat_gm is None else set(flat_gm.modules())
+        for parent, name in lent:
+            if parent not in shared:
+                delattr(parent, name)
 
 
 def _inline_subgraph(
@@ -96,6 +109,7 @@ def _inline_subgraph(
     original_model: Module,
     multi_output: dict[int, list[Node]],
     leaf_types: tuple[type, ...],
+    lent: list[tuple[Module, str]],
 ) -> list[Node]:
     """Recursively inline *module*'s graph into *flat_graph*.
 
@@ -103,7 +117,8 @@ def _inline_subgraph(
 
     *multi_output* tracks inlined modules that returned multiple values
     so that downstream ``operator.getitem`` nodes can be resolved
-    directly to the correct result node.
+    directly to the correct result node. *lent* collects what
+    *original_model* gets for the graph (:func:`_ensure_attr_on_original`).
     """
     graph = module.graph
     results: list[Node] = []
@@ -147,7 +162,7 @@ def _inline_subgraph(
 
                 child_results = _inline_subgraph(
                     child_mod, fqn, flat_graph, node_map, strip_prefix,
-                    original_model, multi_output, leaf_types,
+                    original_model, multi_output, leaf_types, lent,
                 )
                 if len(child_results) > 1:
                     multi_output[id(node)] = child_results
@@ -159,6 +174,7 @@ def _inline_subgraph(
                 new_node.meta = _strip_meta_module_stack(
                     dict(node.meta), strip_prefix,
                 )
+                new_node.meta[SEEN_META_KEY] = seen_of_layer(child_mod.graph)
                 node_map[id(node)] = new_node
 
         elif node.op == "call_function":
@@ -183,9 +199,8 @@ def _inline_subgraph(
 
         elif node.op == "get_attr":
             fqn = f"{prefix}.{node.target}" if prefix else node.target
-            target = _strip(fqn, strip_prefix)
-            _ensure_attr_on_original(
-                module, node.target, original_model, target,
+            target = _ensure_attr_on_original(
+                module, node.target, original_model, _strip(fqn, strip_prefix), lent,
             )
             new_node = flat_graph.get_attr(target)
             new_node.meta = _strip_meta_module_stack(
@@ -264,38 +279,46 @@ def _ensure_attr_on_original(
     attr_target: str,
     original_model: Module,
     flat_target: str,
-) -> None:
-    """Copy an attribute from an InterpreterModule to the original model
-    if it doesn't already exist there.
+    lent: list[tuple[Module, str]],
+) -> str:
+    """Lend the original model an attribute of an InterpreterModule
+    that it doesn't have, and return its name there.
 
     During ``torch.export`` + ``unflatten``, InterpreterModules may
     acquire attributes (sub-modules, lifted tensors, constants) that
     don't exist on the original model.  When these modules are inlined,
     the flat graph's ``get_attr`` nodes reference these attributes via
-    the original model.  This helper ensures they're present.
+    the original model.  This helper ensures they're present, and adds
+    them to *lent*, so that the model can be left as it was.
+
+    A graph that the export made, such as the steps of a ``with`` block,
+    is never the model's own.  If the model has something of that name,
+    left from an earlier export, the graph gets another name.
     """
     src = interpreter_mod
     for part in attr_target.split("."):
         src = getattr(src, part, None)
         if src is None:
-            return
+            return flat_target
 
-    parts = flat_target.split(".")
+    *path, name = flat_target.split(".")
     parent = original_model
-    for part in parts[:-1]:
+    for part in path:
         parent = getattr(parent, part, None)
         if parent is None:
-            return
+            return flat_target
 
-    if hasattr(parent, parts[-1]):
-        return
-
-    if isinstance(src, torch.Tensor):
-        parent.register_buffer(parts[-1], src)
-    elif isinstance(src, Module):
-        parent.add_module(parts[-1], src)
-    else:
-        setattr(parent, parts[-1], src)
+    while isinstance(src, GraphModule) and getattr(parent, name, src) is not src:
+        name = f"{name}_"
+    if not hasattr(parent, name):
+        if isinstance(src, torch.Tensor):
+            parent.register_buffer(name, src)
+        elif isinstance(src, Module):
+            parent.add_module(name, src)
+        else:
+            setattr(parent, name, src)
+        lent.append((parent, name))
+    return ".".join((*path, name))
 
 
 def _strip(name: str, prefix: str) -> str:
