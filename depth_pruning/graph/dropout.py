@@ -27,7 +27,7 @@ from torch import nn
 from torch.fx import GraphModule, Node
 from torch.overrides import TorchFunctionMode
 
-from depth_pruning.graph.chain_walk import innermost_stack_fqn
+from depth_pruning.graph.chain_walk import free_path, innermost_stack_fqn
 from depth_pruning.graph.ops import target_name, tensor_rank
 
 _LAYERS = {
@@ -53,7 +53,7 @@ def dropout_calls_to_layers(gm: GraphModule) -> None:
         if found is None:
             continue
         layer, value = found
-        path = _free_path(gm, innermost_stack_fqn(node))
+        path = free_path(gm, innermost_stack_fqn(node), "dropout")
         gm.add_submodule(path, layer)
         with gm.graph.inserting_before(node):
             call = gm.graph.call_module(path, (value,))
@@ -84,19 +84,6 @@ def _layer_for(node: Node) -> tuple[nn.Module, Node] | None:
 def _given(args: tuple, kwargs: dict[str, Any]) -> dict[str, Any]:
     """The arguments of a dropout call by name."""
     return {**dict(zip(("input", "p", "training", "inplace"), args)), **kwargs}
-
-
-def _free_path(gm: GraphModule, owner: str | None) -> str:
-    """Where a new dropout layer of the module *owner* goes: the first name there that nothing has yet."""
-    try:
-        parent = gm.get_submodule(owner or "")
-    except AttributeError:  # the module holds no layer of its own, so the graph has no place for it yet
-        parent = None
-    name, index = "dropout", 0
-    while hasattr(parent, name):
-        index += 1
-        name = f"dropout_{index}"
-    return f"{owner}.{name}" if owner else name
 
 
 class _ReadsACopy(TorchFunctionMode):

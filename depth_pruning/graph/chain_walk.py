@@ -129,6 +129,19 @@ def innermost_stack_fqn(node: Node) -> str | None:
     return None
 
 
+def free_path(gm: GraphModule, owner: str | None, name: str) -> str:
+    """Where a new layer *name* of the module *owner* goes: the first such name there that nothing has yet."""
+    try:
+        parent = gm.get_submodule(owner or "")
+    except AttributeError:  # the module holds no layer of its own, so the graph has no place for it yet
+        parent = None
+    path, index = name, 0
+    while hasattr(parent, path):
+        index += 1
+        path = f"{name}_{index}"
+    return f"{owner}.{path}" if owner else path
+
+
 # Chain classifier
 
 
