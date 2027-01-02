@@ -298,6 +298,7 @@ class Seen:
         since: How many questions came before the step.
         follows: The values that follow a tensor, and how: its ``"device"``,
             its ``"dtype"``, or the name of a limit of its number format.
+            Numbers that stand in the code as a tensor are its value 0.
         back: The values that the model itself reads from further up, and how
             far. A conversion that changes nothing returns its input itself,
             and an export then lets all later steps read the conversion. That
@@ -372,21 +373,39 @@ class _Comparison:
         """Whether both steps do the same with the same values, apart from what follows a tensor."""
         if mine.op != other.op:
             return False
-        graphs = [operator.attrgetter(node.target)(gm) if node.op == "get_attr" else None
-                  for node, gm in ((mine, first), (other, second))]
-        if isinstance(graphs[0], GraphModule):  # a branch of torch.cond
-            if not isinstance(graphs[1], GraphModule) or not self.same_steps(*graphs):
+        own, there = _held(mine, first), _held(other, second)
+        follows: dict[int, str] = {}
+        if isinstance(own, GraphModule):  # a branch of torch.cond
+            if not isinstance(there, GraphModule) or not self.same_steps(own, there):
                 return False
         elif mine.op != "placeholder" and mine.target != other.target:
             return False
-        return self._note(mine, other, leaves(mine))
+        elif own is not there and isinstance(own, torch.Tensor):  # Its numbers stand in the code.
+            if not isinstance(there, torch.Tensor):
+                return False
+            what = self._filled_with(own, there)
+            if what is not None and all(_copies_numbers(reader) for reader in mine.users):
+                follows[0] = what
+            elif not _same_numbers(own, there):
+                return False
+        return self._note(mine, other, leaves(mine), follows)
 
-    def _note(self, mine: Node, other: Node, own: list[Any], added: bool = False) -> bool:
-        """Note what *other* shows of *mine*, which gets the values *own*, if those are the same in both."""
+    def _filled_with(self, own: torch.Tensor, there: torch.Tensor) -> str | None:
+        """The limit that is every number of both tensors, if each has the one of another number format."""
+        values = [tensor.unique() if tensor.is_floating_point() else () for tensor in (own, there)]
+        if own.shape != there.shape or [len(value) for value in values] != [1, 1]:
+            return None
+        mine, other = (value.item() for value in values)
+        return None if mine == other else self._followed(mine, other)
+
+    def _note(self, mine: Node, other: Node, own: list[Any], follows: dict[int, str], added: bool = False) -> bool:
+        """Note what *other* shows of *mine*, which gets the values *own*, if those are the same in both.
+
+        *follows* has what is known already, for numbers that stand in the code.
+        """
         values = leaves(other)
         if len(own) != len(values):
             return False
-        follows: dict[int, str] = {}
         back: dict[int, int] = {}
         reads = list(own)
         for number, (value, there) in enumerate(zip(own, values)):
@@ -479,7 +498,7 @@ class _Comparison:
             added = graph.call_function(step.target, step.args, step.kwargs)
         rewrite(added, own)
         added.meta = {**step.meta, "val": here}
-        if not self._note(added, step, own, added=True):
+        if not self._note(added, step, own, {}, added=True):
             graph.erase_node(added)
             return False
         return True
@@ -519,6 +538,20 @@ class _Comparison:
             node.graph.erase_node(node)
 
 
+def _held(node: Node, gm: GraphModule) -> Any:
+    """The graph or the tensor that *node* gives, if *gm* keeps it. For an input, that is a tensor of numbers in the code."""
+    if node.op == "get_attr":
+        return operator.attrgetter(node.target)(gm)
+    return getattr(node.meta.get("val"), "constant", None) if node.op == "placeholder" else None
+
+
+def _same_numbers(own: torch.Tensor, there: torch.Tensor) -> bool:
+    """Whether *own* has the numbers of *there* once it has that number format, which may round them."""
+    if own.shape != there.shape or not (own.is_floating_point() and there.is_floating_point()):
+        return own.dtype == there.dtype and torch.equal(own, there)
+    return torch.allclose(own.to(there), there, rtol=torch.finfo(there.dtype).eps, atol=0, equal_nan=True)
+
+
 def _dtype(node: Node) -> torch.dtype | None:
     """The number format of what *node* gives, as an export shows it, if that is a tensor."""
     return getattr(node.meta.get("val"), "dtype", None)
@@ -552,13 +585,18 @@ def _passed(node: Any, value: Node) -> list[Node] | None:
     return None if node is None else found
 
 
+def _copies_numbers(node: Any) -> bool:
+    """Whether *node* makes a new tensor of numbers that stand in the code, as each call of ``torch.tensor`` does."""
+    return getattr(node, "target", None) is torch.ops.aten.lift_fresh_copy.default
+
+
 def _places_numbers(node: Node) -> bool:
     """Whether *node* puts numbers that stand in the code on a GPU, as ``torch.tensor([1, 2], device=x.device)`` does.
 
     An export gives this device its full name, whatever the model calls it.
     On the CPU the same numbers become a tensor of the model and move along.
     """
-    return target_name(node) == "to" and getattr(node.args[0], "target", None) is torch.ops.aten.lift_fresh_copy.default
+    return target_name(node) == "to" and _copies_numbers(node.args[0])
 
 
 # Changing the first trace
@@ -584,14 +622,14 @@ def follow(gm: GraphModule, place: DeviceFinder) -> None:
     """
     seen = {node: node.meta.pop(SEEN_META_KEY) for node in gm.graph.nodes if SEEN_META_KEY in node.meta}
     _read_further_up(gm.graph, seen)
-    following = [node for node in gm.graph.nodes if node in seen and seen[node].follows]
+    following = [node for node in gm.graph.nodes if node in seen and seen[node].follows and node.op != "get_attr"]
     for node in following:
         if "device" in seen[node].follows.values():
             place.named.pop(node)
     order = {node: index for index, node in enumerate(gm.graph.nodes)}
     for node in gm.graph.find_nodes(op="get_attr"):
-        if node in seen and seen[node].cast and node.users:
-            _convert_numbers(node, seen, order)
+        if node in seen and node.users and (seen[node].cast or seen[node].follows):
+            _convert_numbers(gm, node, seen, order)
     for node in following:
         values = leaves(node)
         for number, what in seen[node].follows.items():
@@ -599,14 +637,29 @@ def follow(gm: GraphModule, place: DeviceFinder) -> None:
         rewrite(node, values)
 
 
-def _convert_numbers(numbers: Node, seen: dict[Node, Seen], order: dict[Node, int]) -> None:
-    """Give *numbers* that stand in the code, which a trace keeps as a tensor of the model, the format that they follow."""
-    reader = min(numbers.users, key=order.__getitem__)
-    dtype = _asked(reader, "dtype", _dtype(numbers), seen, order)
-    with numbers.graph.inserting_before(reader):
-        converted = numbers.graph.call_function(torch.ops.aten.to.dtype, (numbers, dtype))
-    converted.meta = {**_around(reader), "val": numbers.meta["val"]}
-    numbers.replace_all_uses_with(converted, delete_user_cb=lambda user: user is not converted)
+def _convert_numbers(gm: GraphModule, numbers: Node, seen: dict[Node, Seen], order: dict[Node, int]) -> None:
+    """Give *numbers* that stand in the code, which *gm* keeps as a tensor, the format and the limit that they follow.
+
+    The model reads copies of them, and a limit goes into those: PyTorch runs
+    a branch of ``torch.cond`` without data first, and the numbers have some.
+    """
+    graph, copies = numbers.graph, sorted(numbers.users, key=order.__getitem__)
+    if seen[numbers].cast:
+        dtype = _asked(copies[0], "dtype", _dtype(numbers), seen, order)
+        with graph.inserting_before(copies[0]):
+            converted = graph.call_function(torch.ops.aten.to.dtype, (numbers, dtype))
+        converted.meta = {**_around(copies[0]), "val": numbers.meta["val"]}
+        for copy in copies:
+            copy.replace_input_with(numbers, converted)
+    for what in seen[numbers].follows.values():
+        own = operator.attrgetter(numbers.target)(gm).unique().item()
+        for copy in copies:
+            readers, value = list(copy.users), _asked(copy, what, own, seen, order)
+            with graph.inserting_after(copy):
+                filled = graph.call_function(torch.ops.aten.full_like.default, (copy, value))
+            filled.meta = {**_around(copy), "val": copy.meta["val"]}
+            for reader in readers:
+                reader.replace_input_with(copy, filled)
 
 
 def _asked(node: Node, what: str, value: Any, seen: dict[Node, Seen], order: dict[Node, int]) -> Any:

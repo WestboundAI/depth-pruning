@@ -368,6 +368,9 @@ FORMATS = {
 ONLY_AN_EXPORT = {
     "the lowest number": lambda m, h: m.f(h).masked_fill(h < 0, torch.finfo(h.dtype).min).softmax(-1),
     "the smallest step": lambda m, h: h / (h.norm(dim=-1, keepdim=True) + torch.finfo(h.dtype).eps),
+    "the lowest number in a tensor": lambda m, h: m.f(h).masked_fill(h < 0, torch.tensor(torch.finfo(h.dtype).min)).softmax(-1),
+    "the highest number in a tensor as another": lambda m, h: torch.where(
+        h > 0, m.f(h), torch.tensor([torch.finfo(h.dtype).max], dtype=h.dtype, device=h.device)).sigmoid(),
     "only from bfloat16": only_from_bfloat16,
     "only from float32": only_from_float32,
     "a number written into a new tensor": number_in_a_new_tensor,
@@ -429,7 +432,9 @@ def test_fp16_distinguishes_a_dtype_limit_from_a_constant(where, caplog):
     """FP32 and BF16 agree on tiny. In FP16 their value rounds to zero."""
     def normalize(m, h):
         scale = h.abs().amax(dim=-1, keepdim=True)
-        return h / scale.clamp_min(torch.finfo(h.dtype).tiny), scale.clamp_min(torch.finfo(torch.float32).tiny)
+        return (h / scale.clamp_min(torch.finfo(h.dtype).tiny), scale.clamp_min(torch.finfo(torch.float32).tiny),
+                scale.maximum(torch.tensor(torch.finfo(h.dtype).tiny)), scale.maximum(torch.tensor(1e-8, dtype=h.dtype)),
+                scale.maximum(torch.tensor(torch.finfo(torch.float32).tiny)))
 
     model = Bare(normalize).eval()
     with torch.no_grad():
@@ -447,8 +452,11 @@ def test_fp16_distinguishes_a_dtype_limit_from_a_constant(where, caplog):
                 assert_close(graph(x), expected, rtol=0, atol=0)
 
 
-@pytest.mark.parametrize("step", [lambda m, h: h.clamp(-1, 1) if h.dtype == torch.float16 else h,
-                                  only_from_bfloat16], ids=["fp16 clamp", "bf16 conversion"])
+@pytest.mark.parametrize("step", [
+    lambda m, h: h.clamp(-1, 1) if h.dtype == torch.float16 else h,
+    lambda m, h: h * torch.tensor([0.5 if h.dtype == torch.float16 else 2.0]),
+    only_from_bfloat16,
+], ids=["fp16 clamp", "fp16 number", "bf16 conversion"])
 def test_a_branch_that_differs_between_fp16_and_bfloat16_warns(step, caplog):
     model = Bare(step)
     net = traced(model)
@@ -487,6 +495,8 @@ ONLY_UNDER_AUTOCAST = {
     "clamp": lambda h, on: h.clamp(-1, 1) if on else h,
     "another number format": lambda h, on: h.double().float() if on else h,
     "a copy": doubled_unless_copied,
+    "another number in a tensor": lambda h, on: h * torch.tensor([0.5 if on else 2.0]),
+    "a limit among other numbers": lambda h, on: h.maximum(torch.tensor([torch.finfo(h.dtype).min, 0.0] * 4, dtype=h.dtype)),
 }
 
 
@@ -716,6 +726,19 @@ def test_a_block_and_a_branch_of_a_cond_can_hold_each_other(step, where):
             assert_close(gradients(net, where), gradients(model, where), rtol=1e-5, atol=1e-5)
 
 
+def test_a_branch_of_a_cond_can_read_a_limit_in_a_tensor():
+    """PyTorch runs the branches without data first, and numbers that stand in the code have some."""
+    def lowest(v):
+        return v.masked_fill(v < 0, torch.tensor(torch.finfo(v.dtype).min)).softmax(-1)
+
+    model = Bare(lambda m, h: torch.cond(h.float().sum() > 0, lowest, lambda v: v * 2, (h,)))
+    net = traced(model)
+    for precision in (nullcontext(), autocast()):
+        with precision:
+            for x in (Y, -Y):
+                assert_close(net(x), model(x), rtol=0, atol=0)
+
+
 def test_an_ordinary_export_works_after_a_trace():
     """PyTorch keeps what it compiles for the branches of a cond, and finds none of the second trace."""
     def step(m, h):
@@ -943,6 +966,21 @@ def test_an_addition_that_rests_on_the_word_of_the_export_outlives_a_move():
         each.step()
     edited_first.model.to("meta")
     assert labels(moved_first) == labels(edited_first) and len(labels(moved_first)) == 2
+
+
+def test_an_addition_can_go_with_the_numbers_that_follow_its_branch():
+    """An export writes into the numbers once (``detach_``), and where the branch converts them, it writes into its own."""
+    def step(m, h):
+        y = m.f(h)
+        y = y * torch.tensor([2.0], dtype=y.dtype)
+        return y.masked_fill(y < 0, torch.tensor(torch.finfo(y.dtype).min)).softmax(-1)
+
+    model = Net(step).eval()
+    pruner = dp.DepthPruner(copy.deepcopy(model), X, graph_builder_cls=dp.DynamoGraphBuilder, excluded={"stem", "head"},
+                            depth_importance=ByName())
+    [group] = additions(pruner)
+    group.prune()
+    assert_close(pruner.model(Y), model.head(model.stem(Y)), rtol=0, atol=0)
 
 
 # What a block does to the tensors that it reads ---------------------------------
