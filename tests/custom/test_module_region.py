@@ -60,7 +60,8 @@ class _Attention(nn.Module):
         q = self.q_norm(q.view(b, s, -1, 8)).transpose(1, 2)
         k = self.k_proj(kv_input).view(b, s, -1, 8).transpose(1, 2)
         v = self.v_proj(kv_input).view(b, s, -1, 8).transpose(1, 2)
-        if self.kind == "eager":
+        if self.kind in ("eager", "cut mask"):
+            side = side[..., :k.size(-2)] if self.kind == "cut mask" else side
             out = torch.softmax(q @ k.transpose(-2, -1) * 0.125 + side, -1) @ v
         else:
             if self.kind != "cross":
@@ -129,6 +130,14 @@ def test_eager_attention_with_a_mask_add():
     assert set(region.exit.users) == {_call(gm, "o_proj")}
     mask_add = next(n for n in region.nodes if n.target is operator.add)
     assert any(n.name == "side" for n in mask_add.all_input_nodes)
+
+
+def test_a_size_read_by_a_mask_that_only_the_region_reads_stays_with_it():
+    """The mask is cut to the number of keys. The prune erases the cut as well, and so the size that it reads."""
+    gm, region = _traced(_Attention("cut mask"), QKV)
+    size = next(n for n in gm.graph.nodes if n.op == "call_method" and n.target == "size" and n.args[1:] == (-2,))
+    assert size.args[0] in region.nodes and not region.nodes.intersection(size.users)
+    assert set(region.exit.users) == {_call(gm, "o_proj")}
 
 
 def test_chained_members():

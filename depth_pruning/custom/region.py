@@ -25,9 +25,10 @@ that region from the graph alone:
 
 The entry and the exit are the group's input and output: calibration
 measures them, and the prune replaces the exit by the entry. A size read
-from inside the region must not be used outside it, because the prune
-erases the region. The finder reads operations, module calls and module
-scopes; the only module names it reads are the members it is given.
+from inside the region may only be used there or by what feeds the region
+alone, such as a mask, because the prune erases both. The finder reads
+operations, module calls and module scopes; the only module names it reads
+are the members it is given.
 """
 
 from __future__ import annotations
@@ -243,7 +244,8 @@ def find_module_region(
         region.add(user)
         exit_node = user
 
-    # A size read inside the region must stay inside: the prune erases it.
+    # A size read inside the region must stay inside: the prune erases it, and what feeds only the region.
+    side = _side_nodes(region, entry)
     sizes: set[Node] = set()
     stack = [user for node in region if node is not exit_node for user in node.users if _ignored(user)]
     while stack:
@@ -252,13 +254,12 @@ def find_module_region(
             continue
         sizes.add(size)
         for user in size.users:
-            if user in region:
+            if user in region or user in side:
                 continue
             if not _ignored(user):
                 return f"{size.name}, a size read inside the region, is used outside it by {user.name}"
             stack.append(user)
 
-    side = _side_nodes(region, entry)
     for node in sorted(side, key=order.__getitem__):
         if node.op == "call_module" and is_transform(node.target):
             return f"{node.target} feeds only the region but is not a member"
