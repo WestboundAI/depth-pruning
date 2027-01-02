@@ -51,7 +51,15 @@ It does not score removals that trim attention heads. The activation scorers do.
 
 `DepthActivationImportance` estimates how much the loss changes when a group goes: the difference between what enters the group and what leaves it, times the gradient. The trimmed channels count too. `WidthActivationImportance` chooses those channels, for this scorer and for trial removal.
 
-**Channels are chosen as a set.** The channels that stay move into the places of the narrower side, in order. The scorer keeps the set that costs least in its new places, and counts what the dropped channels leave behind. The prune removes exactly the channels that were scored.
+**Channels are chosen as a set.** The benchmarks call this the [aligned choice](../benchmarks/channels.md). The channels that stay move into the places of the narrower side, in order. The scorer keeps the set that costs least in its new places, and counts what the dropped channels leave behind. The prune removes exactly the channels that were scored.
+
+![A layer that turns six channels into four is removed, so two of the six have to go. Scored one by one, the two lowest scores go, and the other four cost 19 at the inputs of the next layer. Chosen as a set, three channels can reach each input. Dynamic programming finds the cheapest path through them: b, c, d and f, which cost 6.](../../../../../assets/channel-choice/channel-choice.gif)
+
+In the animation, the narrower side is the next layer with its four inputs:
+
+1. **Costs.** At an input, a channel costs its difference to what the next layer used to read there, times the gradient. Here every gradient is 1, so a cost is a number of squares. Nothing else reads the channels, so dropping one costs nothing more.
+2. **Paths.** A prune deletes channels and never reorders them. So a choice is a path: one channel per input, each one later than the one before. From 256 to 128 channels, there are more than 10⁷⁵ paths.
+3. **Totals.** Dynamic programming goes input by input, and each channel keeps only the cheapest way that leads to it. The cheapest total at the last input leads back to the best set.
 
 **One by one instead,** the lowest first:
 

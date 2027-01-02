@@ -25,6 +25,7 @@ const images = [
   'assets/pipeline/overview.gif',
   'assets/pipeline/prune-reconnect.svg',
   'assets/custom-roots/custom-roots.gif',
+  'assets/channel-choice/channel-choice.gif',
 ];
 
 const repo = path.resolve(import.meta.dirname, '../..');
