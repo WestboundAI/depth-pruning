@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import inspect
 import logging
-from contextlib import nullcontext
 from typing import Any, Callable
 
 import torch
@@ -23,7 +22,7 @@ from depth_pruning.graph.export import flatten, guards, parity, patches
 from depth_pruning.graph.export.blocks import blocks_to_layers, unpack_blocks
 from depth_pruning.graph.graph_builder import GraphBuilder
 from depth_pruning.graph.ops import every_graph
-from depth_pruning.graph.second_trace import Way, explain, follow, ways
+from depth_pruning.graph.second_trace import Way, explain, follow, record_layout, ways
 from depth_pruning.utils.example_run import restore_point, state_devices
 
 logger = logging.getLogger(__name__)
@@ -193,6 +192,7 @@ class DynamoGraphBuilder(GraphBuilder):
 
         The model is exported once more in another :class:`Way`, to see which
         devices and number formats in the first export follow a tensor.
+        If BF16 leaves a dtype read unexplained, FP16 can disambiguate it.
         """
         def export(way: Way | None = None, **kwargs: Any) -> torch.export.ExportedProgram:
             try:
@@ -201,7 +201,7 @@ class DynamoGraphBuilder(GraphBuilder):
                     kwargs["dynamic_shapes"] = guards.wrapper_shapes(
                         self._original_model, model_to_export, self.example_call, kwargs["dynamic_shapes"],
                     )
-                with way.taken() if way else nullcontext(), \
+                with way.taken() if way else record_layout(), \
                         recorded_by_export(self._original_model, self._dropout_types):
                     program = torch.export.export(model_to_export, args, kwargs=keywords, **kwargs)
                 erase_views(program)

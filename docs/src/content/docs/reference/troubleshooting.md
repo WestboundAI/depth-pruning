@@ -85,7 +85,7 @@ The pruner compares the traced model with yours on the example. Before pruning, 
 
 - **`torch.no_grad()` and `torch.autocast()` blocks,** with `torch.fx`. Layers in a `no_grad` block then get gradients. `graph_builder_cls=dp.DynamoGraphBuilder` keeps the blocks, but it prunes no layer inside them.
 - **What runs only in training,** such as an extra output behind `if self.training`. Dropout and batch normalization still follow `pruner.model.train()`, except inside the blocks that `DynamoGraphBuilder` keeps.
-- **What runs only under `torch.autocast` or only on another device,** such as an extra `detach()` behind an `if`. The traced model does what yours does on the example. For autocast, a warning says so.
+- **What runs only under `torch.autocast` or only on another device,** such as an extra `detach()` behind an `if`. The trace follows the example. If the tracer warns about FP16, compare both models under FP16 before using it. BF16 can take a different branch.
 - **What it keeps on the model,** such as `self.last = x`. Updates of a buffer stay with `graph_builder_cls=dp.DynamoGraphBuilder`.
 
 ## Guard failed
@@ -113,6 +113,12 @@ The weights got another number format after you made the pruner, for example wit
 
 - **Version 0.7.0** could not move a traced language model or run it inside `torch.autocast`. Update the library and make the pruner again.
 - **A file from `torch.export.save`** can be tied to the device and the number format of its export. Export the model again where you use it.
+
+## A CPU constant moved to the GPU
+
+Both tracers can store a constant such as `torch.tensor([1., 2.], device="cpu")` as a buffer. Moving `pruner.model` to a GPU moves that buffer too, even before you save the model. An explicit `x.to("cpu")` still runs on the CPU.
+
+If a value must stay on the CPU, pass it as an input and keep that input on the CPU when you move the model.
 
 ## StalePruningDecision
 

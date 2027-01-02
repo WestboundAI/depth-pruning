@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import copy
 import io
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
+from threading import Barrier
 
 import pytest
 import torch
@@ -422,6 +424,58 @@ def test_a_model_that_was_traced_under_autocast_works_without_it():
     assert_close(net(Y), model(Y), rtol=0, atol=0)
 
 
+@pytest.mark.parametrize("where", [CPU, pytest.param(GPU, marks=needs_gpu)], ids=["cpu", "gpu"])
+def test_fp16_distinguishes_a_dtype_limit_from_a_constant(where, caplog):
+    """FP32 and BF16 agree on tiny. In FP16 their value rounds to zero."""
+    def normalize(m, h):
+        scale = h.abs().amax(dim=-1, keepdim=True)
+        return h / scale.clamp_min(torch.finfo(h.dtype).tiny), scale.clamp_min(torch.finfo(torch.float32).tiny)
+
+    model = Bare(normalize).eval()
+    with torch.no_grad():
+        model.stem.bias.zero_()
+    net = traced(model)
+    assert "float16 autocast" not in caplog.text
+    model.to(where)
+    x = torch.zeros_like(X, device=where)
+    for graph in (net, saved_and_loaded(net)):
+        graph.to(where)
+        for dtype in (torch.float16, torch.bfloat16):
+            with torch.autocast(where.type, dtype):
+                expected = model(x)
+                assert torch.isfinite(expected[0]).all()
+                assert_close(graph(x), expected, rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("step", [lambda m, h: h.clamp(-1, 1) if h.dtype == torch.float16 else h,
+                                  only_from_bfloat16], ids=["fp16 clamp", "bf16 conversion"])
+def test_a_branch_that_differs_between_fp16_and_bfloat16_warns(step, caplog):
+    model = Bare(step)
+    net = traced(model)
+    assert "float16 autocast" in caplog.text
+    assert_close(net(Y), model(Y), rtol=0, atol=0)
+    with autocast():
+        assert_close(net(Y), model(Y), rtol=0, atol=0)
+
+
+def test_an_autocast_only_copy_cannot_break_an_alias_in_full_precision(caplog):
+    class Aliases(Net):
+        def forward(self, x):
+            h = x.clone()
+            other = h.view_as(h)
+            y = h.contiguous() if torch.is_autocast_enabled(h.device.type) else h
+            y.add_(1)
+            return self.stem(other + y)
+
+    model = Aliases(None)
+    net = traced(model)
+    # On a contiguous example the copy would be invisible. Change just the strides.
+    x = Y.T.contiguous().T
+    assert not x.is_contiguous()
+    assert_close(net(x), model(x), rtol=0, atol=0)
+    assert "Under torch.autocast" in caplog.text
+
+
 def doubled_unless_copied(h, copied):
     part = h.view(-1, 2, 4).mT
     (part.contiguous() if copied else part).mul_(2)  # Only one of them writes into h.
@@ -614,6 +668,24 @@ def test_a_trace_leaves_pytorch_as_it_was(fails, builder):
     with pytest.raises(dp.TracingError) if fails == "always" else nullcontext():
         assert not devices_named(traced(Net(step), builder=builder))
     assert state() == before
+
+
+@BUILDERS
+def test_concurrent_traces_restore_tensor_methods(builder):
+    """Both workers must see ordinary CPU tensors once their traces have finished."""
+    models = [Bare(lambda m, h: h.to(torch.device("cpu"))).eval() for _ in range(2)]
+    ready = Barrier(2, timeout=30)
+
+    def run(model):
+        ready.wait()
+        net = dp.DepthPruner(model, X, graph_builder_cls=builder).model
+        ready.wait()
+        return net(Y).device
+
+    before = dict(vars(torch.Tensor)), dict(vars(FakeTensor))
+    with ThreadPoolExecutor(2) as workers:
+        assert list(workers.map(run, models)) == [CPU, CPU]
+    assert (dict(vars(torch.Tensor)), dict(vars(FakeTensor))) == before
 
 
 def in_a_block(m, h, block):

@@ -40,6 +40,10 @@ from depth_pruning.graph.with_blocks import BLOCKS_META_KEY, Block
 
 logger = logging.getLogger(__name__)
 
+# Both tracers temporarily change classes shared by every thread. Hold the
+# lock from before reading the original methods until all are restored.
+TRACE_LOCK = threading.RLock()
+
 SEEN_META_KEY = "depth_pruning_seen"
 """``node.meta`` key of a step in a fresh trace, for what the second trace shows of it (:class:`Seen`)."""
 _LIMITS = ("min", "max", "eps", "tiny")
@@ -68,15 +72,22 @@ class Way:
     @contextmanager
     def taken(self) -> Iterator[None]:
         """Trace the model in this block."""
-        with ExitStack() as block:
+        with record_layout(), ExitStack() as block:
             if self.lower is not None:
                 block.enter_context(torch.autocast(self.home[0].type, self.lower))
                 block.enter_context(_told(torch.Tensor, "dtype", partial(_note_asked, self.lower)))
             if self.other is not None:
                 block.enter_context(_called(self.home[0], self.other))
-            for name in (*CONVERSION_METHODS, "contiguous"):
+            for name in CONVERSION_METHODS:
                 block.enter_context(_run_here(name, _shown))
             yield
+
+
+@contextmanager
+def record_layout() -> Iterator[None]:
+    """Keep ``contiguous()`` in both exports, even if the example needs no copy."""
+    with TRACE_LOCK, _run_here("contiguous", _shown):
+        yield
 
 
 def _shown(own: Callable[..., Any], tensor: torch.Tensor, *args: Any, **kwargs: Any) -> Any:
@@ -258,7 +269,7 @@ def explain(first: GraphModule, tries: Iterable[Way], again: Callable[[Way], Gra
         except Exception as exc:
             logger.info("the second trace failed: %s: %s", type(exc).__name__, exc)
             continue
-        if explains(first, second, way):
+        if explains(first, second, way, again):
             shown = way
             break
     if shown.other is None and names(first, home):
@@ -302,18 +313,20 @@ class Seen:
     added: bool = False
 
 
-def explains(first: GraphModule, second: GraphModule, way: Way) -> bool:
+def explains(first: GraphModule, second: GraphModule, way: Way, again: Callable[[Way], GraphModule]) -> bool:
     """Whether *second*, the trace in this *way*, takes the same steps as *first*. If so, note on those what it shows.
 
-    The second trace may have more conversions and calls of ``contiguous``, as
-    long as they change nothing in the first one, and may take steps out of
-    autocast. All of that has no effect where the first one was made, and is
-    added to it. Any other step could have one, and the model does not take
-    it there.
+    The second trace may add conversions that do nothing in the first one
+    and take steps out of autocast. Layout changes must appear in both
+    because ``contiguous()`` can break an alias on the next input.
     """
     comparison = _Comparison(way)
     if comparison.same_steps(first, second) and comparison.same_blocks():
         comparison.write()
+        if comparison.needs_fp16() and not comparison.check_fp16(first, replace(way, lower=torch.float16), again):
+            logger.warning(
+                "The trace could not verify the model's steps under torch.float16 autocast. "
+                "Compare the traced model with the original before using FP16.")
         return True
     comparison.undo()
     return False
@@ -330,6 +343,7 @@ class _Comparison:
         self.seen: dict[Node, Seen] = {}
         self.reads: list[tuple[Node, list[Any]]] = []
         self.asked: list[Node] = []
+        self.has_tiny = False
         self.keeps_format = False  # whether the step at hand is a conversion that got no number format
         self.blocks: dict[Node, tuple[Block, ...]] = {}
 
@@ -376,7 +390,7 @@ class _Comparison:
         back: dict[int, int] = {}
         reads = list(own)
         for number, (value, there) in enumerate(zip(own, values)):
-            if self.keeps_format and isinstance(value, torch.dtype):
+            if self.keeps_format and isinstance(there, torch.dtype):
                 reads[number] = None
             elif isinstance(there, Node):
                 there = source = self.first[there]
@@ -393,6 +407,8 @@ class _Comparison:
                 follows[number] = self._followed(value, there)
                 if follows[number] is None:
                     return False
+            elif isinstance(value, float) and value == torch.finfo(torch.float32).tiny:
+                self.has_tiny = True
             elif value == self.device and _places_numbers(mine):
                 follows[number] = "device"
         self.first[other], self.second[mine] = mine, other
@@ -401,6 +417,38 @@ class _Comparison:
         if reads != own:
             self.reads.append((mine, reads))
         return True
+
+    def needs_fp16(self) -> bool:
+        """FP32 and BF16 share ``tiny``. An unused dtype read may also guard an FP16-only branch."""
+        if self.lower != torch.bfloat16 or torch.float16 in self.formats:
+            return False
+        # A conversion or a limit explains the most recent dtype read.
+        used = {seen.since for seen in self.seen.values()
+                if seen.since and any(what != "device" for what in seen.follows.values())}
+        return self.has_tiny or len(used) < len(self.asked)
+
+    def check_fp16(self, first: GraphModule, way: Way, again: Callable[[Way], GraphModule]) -> bool:
+        """Use FP16 to distinguish a literal from ``finfo(h.dtype).tiny``. Keep the BF16 trace's conversions."""
+        try:
+            half = again(way)
+        except Exception as exc:
+            logger.info("the FP16 trace failed: %s: %s", type(exc).__name__, exc)
+            return False
+        check = _Comparison(way)
+        try:
+            if not check.same_steps(first, half) or not check.same_blocks():
+                return False
+            if any(seen.added for seen in check.seen.values()):
+                return False
+            if any(seen.added and node not in check.seen for node, seen in self.seen.items()):
+                return False
+            for node, seen in check.seen.items():
+                for index, what in seen.follows.items():
+                    if what == "tiny":
+                        node.meta[SEEN_META_KEY].follows[index] = what
+            return True
+        finally:
+            check.undo()
 
     def _can_change(self, conversion: Node) -> bool:
         """Whether *conversion* changes something in the second trace or can on another device. In the first it does not."""
@@ -420,11 +468,10 @@ class _Comparison:
         return None
 
     def _add(self, step: Node, waiting: deque[Node], graph: Graph) -> bool:
-        """Give the first trace the conversion *step* of the second one, or ``contiguous``, if it changes nothing there."""
-        layout = target_name(step) == "contiguous"
-        source = self.first.get(step.args[0]) if layout or _is_conversion(step) else None
+        """Give the first trace the conversion *step* if it changes nothing there."""
+        source = self.first.get(step.args[0]) if _is_conversion(step) else None
         here = None if source is None else source.meta.get("val")
-        if not isinstance(here, torch.Tensor) or not waiting or layout and not here.is_contiguous(**step.kwargs):
+        if not isinstance(here, torch.Tensor) or not waiting:
             return False
         own = [source if value is step.args[0] else here.dtype if isinstance(value, torch.dtype)
                else here.device if isinstance(value, torch.device) else value for value in leaves(step)]
