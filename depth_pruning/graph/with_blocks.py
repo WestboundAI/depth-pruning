@@ -57,8 +57,8 @@ class WithBlock(nn.Module):
             return self.body(device, *args)
 
     def _switched(self, device: torch.device) -> AbstractContextManager:
-        if self.autocast is None:
-            return torch.set_grad_enabled(self.gradients)
+        if self.autocast is None:  # ``set_grad_enabled`` switches twice, and an export of that cannot be loaded again.
+            return torch.enable_grad() if self.gradients else torch.no_grad()
         kind, dtype, enabled, cache_enabled = self.autocast
         kind = kind or device.type
         if kind == "meta":  # It has no autocast, and no numbers to cast.

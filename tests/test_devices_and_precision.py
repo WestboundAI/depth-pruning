@@ -301,6 +301,15 @@ def test_a_with_block_works_as_in_the_model(step):
             assert_close(graph(Y), model(Y), rtol=0, atol=0)
 
 
+@BLOCKS
+def test_a_model_with_a_block_goes_into_a_file_for_pytorch_alone(step):
+    """``torch.export.load`` refused a block that switched gradients when it was made and again when it was entered."""
+    net, file = traced(Net(step)), io.BytesIO()
+    torch.export.save(torch.export.export(net, (X,)), file)
+    file.seek(0)
+    assert_close(torch.export.load(file).module()(Y), net(Y), rtol=0, atol=0)
+
+
 @ELSEWHERE
 @BLOCKS
 def test_a_with_block_works_where_the_model_moved(step, where):
