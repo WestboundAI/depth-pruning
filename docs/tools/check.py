@@ -37,7 +37,7 @@ class Page(HTMLParser):
             self._in_menu = "sidebar" in (values.get("class") or "")
         if values.get("rel") == "canonical":
             self.address = values["href"]
-        for url in (values.get("href"), values.get("src")):
+        for url in (values.get("href"), values.get("src"), values.get("poster")):
             if url:
                 self.urls.append(url)
                 if self._in_menu:

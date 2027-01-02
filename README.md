@@ -15,7 +15,7 @@
 
 Given a model and an example input, `DepthPruner` finds groups of layers it can remove together. Each call to `pruner.step()` ranks the groups, removes the lowest-scoring one and reconnects the remaining layers. [How it works](https://depth-pruning.westboundai.org/get-started/how-it-works/)
 
-[![Depth Pruning traces five blocks, ranks 15 candidates, removes a transform group in block 3, and reconnects two projections after trimming their inputs from 6 channels to 4.](assets/pipeline/overview.gif)](assets/pipeline/overview.gif)
+[![A video in four parts. Six kinds of architectures each lose a group of layers. YOLO26n loses three of its 60 groups, those with the lowest scores, and 12% of its parameters. Six importance scores show what they measure. On 15 models, before any fine-tuning, trial removal per parameter keeps the most quality.](assets/video/depth-pruning.gif)](https://depth-pruning.westboundai.org/)
 
 ## Get started
 

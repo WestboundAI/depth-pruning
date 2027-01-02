@@ -18,6 +18,11 @@ html:has(img[src*='/benchmarks/figures/']) { --sl-content-width: 60rem; }
   .sl-markdown-content img[src*='/benchmarks/figures/'] { max-width: 50rem; }
 }
 
+/* The controls of a video cover its captions, so they wait until someone points at it. */
+@media (hover: hover) {
+  video:not(:hover, :focus-visible)::-webkit-media-controls { display: none; }
+}
+
 .signature {
   margin-top: 2rem;
   color: var(--sl-color-gray-3);

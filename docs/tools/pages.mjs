@@ -20,8 +20,10 @@ const guides = {
   'examples/speech_models/README.md': 'prune-your-model/speech-models.md',
 };
 
-/** The images outside docs/ that a page shows. */
+/** The images and videos outside docs/ that a page shows. */
 const images = [
+  'assets/video/depth-pruning.mp4',
+  'assets/video/depth-pruning.webp',
   'assets/pipeline/overview.gif',
   'assets/pipeline/prune-reconnect.svg',
   'assets/custom-roots/custom-roots.gif',
@@ -75,9 +77,17 @@ export const fileLinks = (base) => () => async (tree, { path: page }) => {
     if (!fs.existsSync(file)) throw new Error(`${at} links to ${node.url}, which does not exist`);
     node.url = address(file, base) + (anchor ? `#${anchor}` : '');
     if (node.type !== 'image') continue;
-    if (node.url.startsWith(repository)) throw new Error(`${at} shows ${target}: add it to the images in docs/tools/pages.mjs`);
+    const isVideo = parent.url?.endsWith('.mp4');
+    const unlisted = [node, ...(isVideo ? [parent] : [])].find(({ url }) => url.startsWith(repository));
+    if (unlisted) throw new Error(`${at} shows ${unlisted.url}: add it to the images in docs/tools/pages.mjs`);
     // The size keeps the page from jumping while it loads, and the link opens the image in full.
     const { width, height } = await imageMetadata(fs.readFileSync(file), file);
+    if (isVideo) {
+      // An image that links to a video becomes the video, which shows the image until it starts.
+      const video = { src: parent.url, poster: node.url, ariaLabel: node.alt, width, height, autoPlay: true, muted: true, loop: true, playsInline: true, controls: true };
+      Object.assign(parent, { type: 'video', children: [], data: { hName: 'video', hProperties: video } });
+      continue;
+    }
     node.data = { hProperties: { width, height } };
     if (parent.type !== 'link') parent.children.splice(parent.children.indexOf(node), 1, { type: 'link', url: node.url, children: [node] });
   }

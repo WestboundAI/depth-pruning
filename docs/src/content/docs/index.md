@@ -9,7 +9,7 @@ Make a PyTorch model smaller by removing whole layers, blocks and residual branc
 
 **[Quick start](get-started/quick-start.md)** · [Your own model](prune-your-model/your-own-model.md) · [Benchmarks](benchmarks/index.md) · [API reference](reference/depth-pruner.md)
 
-![Depth Pruning traces five blocks, ranks 15 candidates, removes a transform group in block 3, and reconnects two projections after trimming their inputs from 6 channels to 4.](../../../../assets/pipeline/overview.gif)
+[![A video in four parts. Six kinds of architectures each lose a group of layers. YOLO26n loses three of its 60 groups, those with the lowest scores, and 12% of its parameters. Six importance scores show what they measure. On 15 models, before any fine-tuning, trial removal per parameter keeps the most quality.](../../../../assets/video/depth-pruning.webp)](../../../../assets/video/depth-pruning.mp4)
 
 You give it a model and an example input. It finds the groups of layers that can go, gives each one a score, removes the weakest and reconnects the rest. [How it works](get-started/how-it-works.md) shows each step.
 

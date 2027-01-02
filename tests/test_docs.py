@@ -313,7 +313,7 @@ def test_the_page_on_pypi_gives_full_addresses():
     links = re.findall(r'\]\(([^)\s]+)\)|(?:href|src)="([^"]+)"', text)
     assert [link or other for link, other in links if not (link or other).startswith("https://")] == []
     named = set(re.findall(r"/WestboundAI/depth-pruning/(?:blob/)?v1\.2\.3/([^)\"#\s]+)", text))
-    assert {"LICENSE", "README.md", "assets/pipeline/overview.gif"} <= named
+    assert {"LICENSE", "README.md", "assets/video/depth-pruning.gif"} <= named
     assert [name for name in named if not (ROOT / name).is_file()] == []
 
 
@@ -374,9 +374,10 @@ SITE = {
     "CONTRIBUTING.md": "[Guide](https://docs.example/base/guide/) [Start](README.md#start)",
     "logo.svg": "<svg/>",
     "docs/dist/picture.svg": "<svg/>",
+    "docs/dist/first.svg": "<svg/>",
     "docs/dist/index.html": '<link rel="canonical" href="https://docs.example/base/">'
                             '<nav class="sidebar"><a href="/base/">Home</a><a href="/base/guide/">Guide</a></nav>',
-    "docs/dist/guide/index.html": f'<h2 id="one">One</h2><a href="#one">Up</a><a href="../">Home</a><img src="/base/picture.svg">'
+    "docs/dist/guide/index.html": f'<h2 id="one">One</h2><a href="#one">Up</a><a href="../">Home</a><img src="/base/picture.svg"><video poster="/base/first.svg"></video>'
                                   f'<a href="{REPOSITORY}/blob/main/README.md#start">Source</a><a href="https://other.example/x">Other</a>',
 }
 
@@ -390,6 +391,7 @@ SITE = {
     ("docs/dist/guide/index.html", "#one", "#two", "/base/guide/: https://docs.example/base/guide/#two names no heading of its page"),
     ("docs/dist/guide/index.html", "../", "../old/", "/base/guide/: https://docs.example/base/old/ leads nowhere"),
     ("docs/dist/guide/index.html", "/base/picture.svg", "/picture.svg", "/base/guide/: https://docs.example/picture.svg leads nowhere"),
+    ("docs/dist/guide/index.html", "/base/first.svg", "first.svg", "/base/guide/: https://docs.example/base/guide/first.svg leads nowhere"),
     ("docs/dist/guide/index.html", "README.md#", "OLD.md#", f"/base/guide/: {REPOSITORY}/blob/main/OLD.md#start is no file of the repository"),
     ("docs/dist/index.html", '<a href="/base/guide/">Guide</a>', "", "/base/guide/ is not in the menu"),
 ])

@@ -22,6 +22,7 @@ npm run dev
 | A table or figure of the results | [Run the comparison](src/content/docs/benchmarks/run.md#your-results), which fills the pages |
 | The menu | Edit `sidebar` in [`astro.config.mjs`](astro.config.mjs). A new page needs a line there |
 | An image | Put it into `public/`. If it lives in `assets/`, name it in [`tools/pages.mjs`](tools/pages.mjs) |
+| A video | Write an image that links to the MP4, and name both files as above. The website plays the video and shows the image until it starts |
 
 **Write links as file paths,** as in `[Calibration](src/content/docs/guides/calibration.md)`. They work on GitHub too, and a wrong path stops the build. Only the repository's [README](../README.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) link to addresses of the website, because GitHub shows them as they are.
 
