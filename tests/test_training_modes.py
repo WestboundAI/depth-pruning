@@ -84,6 +84,8 @@ FOLLOWS = {
     "dropout beside its input": lambda m, h: m.head(h + m.drop(h)),
     "F.dropout beside its input": lambda m, h: m.head(h + F.dropout(h, 0.5, m.training)),
     "F.dropout2d beside its input": lambda m, h: m.head(h + F.dropout2d(input=h, training=m.training)),
+    "F.dropout in another memory layout": lambda m, h: (
+        m.head(F.dropout(h.mT, 0.5, m.training).contiguous().view(h.shape[0], 8, -1, 1))),
     "one block called twice": lambda m, h: m.head(m.block(m.block(h))),
     "one block called on two sizes": lambda m, h: (
         m.head(m.weightless(h)).mean((2, 3)) + m.head(m.weightless(h[..., :2])).mean((2, 3))),

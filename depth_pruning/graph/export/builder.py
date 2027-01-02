@@ -17,7 +17,7 @@ import torch
 from torch.fx import GraphModule
 from torch.nn import Module
 
-from depth_pruning.graph.dropout import erase_copies, recorded_by_export
+from depth_pruning.graph.dropout import erase_views, recorded_by_export
 from depth_pruning.graph.export import flatten, guards, parity, patches
 from depth_pruning.graph.graph_builder import GraphBuilder
 from depth_pruning.graph.with_blocks import autocast_on_paper, blocks_to_layers, unpack_outside
@@ -203,7 +203,7 @@ class DynamoGraphBuilder(GraphBuilder):
                     )
                 with recorded_by_export(self._original_model, self._dropout_types):
                     program = torch.export.export(model_to_export, args, kwargs=keywords, **kwargs)
-                erase_copies(program)
+                erase_views(program)
                 patches.erase_metadata_checks(program)
                 unpack_outside(program)
                 return program

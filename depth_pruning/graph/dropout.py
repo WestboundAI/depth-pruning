@@ -86,8 +86,18 @@ def _given(args: tuple, kwargs: dict[str, Any]) -> dict[str, Any]:
     return {**dict(zip(("input", "p", "training", "inplace"), args)), **kwargs}
 
 
-class _ReadsACopy(TorchFunctionMode):
-    """Hand each dropout call a copy of its input, unless it works in place.
+def whole_view(tensor: torch.Tensor) -> torch.Tensor:
+    """All of *tensor* as another tensor. :func:`erase_views` takes it out of an export again.
+
+    An export tells by the tensor itself which step made it. No model squeezes
+    an empty list of axes. A copy could have another layout, and then
+    ``contiguous`` would do something else.
+    """
+    return torch.squeeze(tensor, ())
+
+
+class _ReadsAView(TorchFunctionMode):
+    """Hand each dropout call a view of its input, unless it works in place.
 
     A dropout that is off returns its input itself, and an export then
     shows the dropout wherever the model reads that input again. So
@@ -101,21 +111,22 @@ class _ReadsACopy(TorchFunctionMode):
         if getattr(call, "__name__", None) in (*_LAYERS, "feature_dropout"):
             given = _given(args, kwargs)
             if isinstance(given.get("input"), torch.Tensor) and not given.get("inplace"):
-                copy = torch.alias_copy(given["input"])
-                args, kwargs = ((copy, *args[1:]), kwargs) if args else (args, {**kwargs, "input": copy})
+                view = whole_view(given["input"])
+                args, kwargs = ((view, *args[1:]), kwargs) if args else (args, {**kwargs, "input": view})
         return call(*args, **kwargs)
 
 
-def erase_copies(program: torch.export.ExportedProgram) -> None:
-    """Let each dropout in *program* read its input, where :func:`recorded_by_export` handed it a copy."""
+def erase_views(program: torch.export.ExportedProgram) -> None:
+    """Let each step of *program* read a tensor itself, where it got a :func:`whole_view`."""
     for module in program.graph_module.modules():
         if not isinstance(module, GraphModule):
             continue
-        copies = [node for node in module.graph.nodes if node.target is torch.ops.aten.alias_copy.default]
-        for node in copies:
+        views = [node for node in module.graph.nodes
+                 if node.target is torch.ops.aten.squeeze.dims and not node.args[1]]
+        for node in views:
             node.replace_all_uses_with(node.args[0])
             module.graph.erase_node(node)
-        if copies:
+        if views:
             module.recompile()
 
 
@@ -128,7 +139,7 @@ def recorded_by_export(model: nn.Module, layer_types: Collection[type]) -> Itera
     nothing would be left that could stay a call of the layer; a copy of
     the input stands for it. A call in the exported graph passes only
     tensors, so a layer that also gets its rate as an argument is left out.
-    A dropout call reads a copy instead, which :func:`erase_copies` then
+    A dropout call reads a view instead, which :func:`erase_views` then
     takes out of the graph.
     """
     def copied(_layer: nn.Module, args: tuple, kwargs: dict[str, Any], output: Any) -> Any:
@@ -138,7 +149,7 @@ def recorded_by_export(model: nn.Module, layer_types: Collection[type]) -> Itera
     hooks = [module.register_forward_hook(copied, with_kwargs=True)
              for module in model.modules() if type(module) in layer_types]
     try:
-        with _ReadsACopy():
+        with _ReadsAView():
             yield
     finally:
         for hook in hooks:
